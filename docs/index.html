@@ -27,7 +27,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 4V2H2v14h2"/></symbol>
 <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h2m4 0h10"/><circle cx="13" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></symbol></defs></svg>
-<canvas id="sky-world" aria-hidden="true"></canvas><canvas id="world" aria-label="지식 타워 3D 장면"></canvas><canvas id="software-world" aria-label="지식 타워 3D 장면" hidden></canvas><div id="look-area" tabindex="-1" aria-label="게임 시선 조작 영역" hidden></div>
+<canvas id="sky-world" aria-hidden="true"></canvas><canvas id="world" aria-label="지식 타워 3D 장면"></canvas><canvas id="software-world" aria-label="지식 타워 3D 장면" hidden></canvas><canvas id="sprite-world" aria-hidden="true"></canvas><div id="look-area" tabindex="-1" aria-label="게임 시선 조작 영역" hidden></div>
 
 <header id="site-header">
   <a class="brand" href="./" aria-label="타워 레이스 스튜디오 처음 화면"><span class="brand-mark"><svg><use href="#i-tower"/></svg></span><span>TOWER RACE<span class="brand-small">나만의 타워 스튜디오</span></span></a>
@@ -45,7 +45,6 @@
         <button type="button" class="difficulty normal" data-difficulty="normal" aria-pressed="false"><b>노말</b><span>13층</span></button>
         <button type="button" class="difficulty hard" data-difficulty="hard" aria-pressed="false"><b>하드</b><span>20층</span></button>
       </div>
-      <label class="sr-only" for="home-course">플레이할 코스</label><div class="select-wrap"><select id="home-course"></select></div>
       <p id="course-description"></p>
       <div class="card-divider"></div>
       <div class="setting-label">탐험가 고르기</div>
@@ -59,7 +58,7 @@
       <div class="mode-picker" role="group" aria-label="게임 모드"><button class="mode active" data-mode="normal" aria-pressed="true"><b>일반 모드</b><span>중간 저장 깃발</span></button><button class="mode" data-mode="challenge" aria-pressed="false"><b>도전자 모드</b><span>깃발 없이 도전</span></button></div>
       <button id="start-btn" class="primary start-btn"><svg><use href="#i-play"/></svg><span>타워 오르기</span></button>
       <p id="graphics-note" class="graphics-note" hidden></p><p id="start-error" class="inline-error" hidden></p>
-      <div class="home-secondary"><button id="edit-btn"><svg><use href="#i-edit"/></svg>콘텐츠 편집</button><button id="help-btn"><svg><use href="#i-help"/></svg>게임 방법</button></div>
+      <div class="home-secondary"><button id="help-btn"><svg><use href="#i-help"/></svg>게임 방법</button></div>
     </section>
     <p id="best-record" class="best-record"><svg><use href="#i-clock"/></svg>첫 정상 기록을 만들어 보세요</p>
   </div>
@@ -69,7 +68,7 @@
   <div class="hud-top"><div class="hud-progress"><span class="hud-icon"><svg><use href="#i-tower"/></svg></span><div><span id="hud-category">출발 광장</span><span id="hud-district" class="district-label"></span><span id="hud-layer" class="layer-label"></span><b><span id="hud-floor">1</span><small> / <span id="hud-total">9</span>층</small></b></div><div class="hud-count"><span id="hud-correct">0</span><span>정답</span></div></div>
   <div class="hud-center"><span id="hud-title"></span><div class="time-display"><svg><use href="#i-clock"/></svg><b id="hud-time">00:00</b></div></div>
   <div class="hud-actions"><button id="summit-result" class="white-btn view-switch" hidden>기록 보기</button><button id="camera-btn" class="white-btn view-switch" aria-label="1인칭으로 전환"><svg><use href="#i-camera"/></svg><span id="camera-caption">3인칭</span></button><button id="checkpoint-btn" class="icon-btn white-btn" aria-label="깃발로 돌아가기"><svg><use href="#i-flag"/></svg></button><button id="pause-btn" class="icon-btn white-btn" aria-label="일시 정지"><svg><use href="#i-pause"/></svg></button></div></div>
-  <div id="mechanic-tip" class="mechanic-tip" role="status" hidden></div>
+  <div id="mechanic-tip" class="mechanic-tip" role="status" hidden><img id="mechanic-icon" alt="" hidden><span id="mechanic-text"></span></div>
   <div id="floor-track" class="floor-track" aria-label="층별 진행 상태"></div>
   <div class="reticle" aria-hidden="true"></div>
   <div class="touch-pad" id="touch-pad" role="group" aria-label="이동 조이스틱"><span class="joy-marks" aria-hidden="true">▴</span><span id="joy-knob" aria-hidden="true"></span></div>
@@ -119,7 +118,7 @@
 </dialog>
 <dialog id="pause-dialog" class="small-dialog centered"><span class="dialog-emblem"><svg><use href="#i-pause"/></svg></span><h2>잠깐 쉬어 가요</h2><p>기록 시계도 함께 멈췄어요.</p><button id="resume-btn" class="primary full-btn">이어서 오르기</button><button id="pause-settings" class="outline-btn full-btn">조작 및 그래픽 설정</button><button id="pause-restart-btn" class="outline-btn full-btn">처음부터 다시 시작</button><button id="pause-home-btn" class="outline-btn full-btn">처음 화면으로</button></dialog>
 <dialog id="leave-dialog" class="small-dialog centered"><h2 id="leave-title"></h2><p>이번 도전의 진행과 시간은 초기화돼요. 코스와 이전 최고 기록은 보관돼요.</p><button id="confirm-leave" class="primary full-btn"></button><button class="outline-btn full-btn" data-close="leave-dialog">취소</button></dialog>
-<dialog id="import-dialog" class="small-dialog centered"><h2 id="import-title"></h2><p id="import-message"></p><button id="import-play" class="primary full-btn">바로 타워 오르기</button><button id="import-edit" class="outline-btn full-btn">콘텐츠 편집</button><button class="text-btn" data-close="import-dialog">닫기</button></dialog>
+<dialog id="import-dialog" class="small-dialog centered"><h2 id="import-title"></h2><p id="import-message"></p><button id="import-play" class="primary full-btn">바로 타워 오르기</button><button class="text-btn" data-close="import-dialog">닫기</button></dialog>
 <dialog id="layout-dialog" aria-labelledby="layout-title">
   <div class="layout-tools"><div><h2 id="layout-title">조이스틱 위치 편집</h2><p>원을 편한 곳으로 끌어 놓으세요.</p></div>
     <div class="layout-buttons"><button id="layout-default" class="outline-btn">기본 위치로</button><button id="layout-cancel" class="outline-btn">취소</button><button id="layout-save" class="primary">저장</button></div>

@@ -1,0 +1,66 @@
+{
+  "target_folder": "docs/assets/gimmicks/",
+  "size": "224x224 (56x56 pixel art 4x nearest, transparent PNG)",
+  "sprites": [
+    {
+      "file": "portal_doraemon.png",
+      "name": "도라에몽",
+      "gimmick": "portal",
+      "idea": "포탈 입구 안내 캐릭터 / 텔레포트 효과"
+    },
+    {
+      "file": "portal_anywhere_door.png",
+      "name": "어디로든 문",
+      "gimmick": "portal",
+      "idea": "소용돌이 포탈 출입구 오브젝트"
+    },
+    {
+      "file": "updraft_takecopter.png",
+      "name": "대나무 헬리콥터",
+      "gimmick": "updraft",
+      "idea": "상승 기류(바람 기둥) 위 회전 아이콘"
+    },
+    {
+      "file": "speed_nyancat.png",
+      "name": "냥캣 (Nyan Cat)",
+      "gimmick": "speedBoost",
+      "idea": "가속 발판 아이콘 또는 무지개 대시 연출"
+    },
+    {
+      "file": "rotor_maxwell.png",
+      "name": "맥스웰 고양이 (밈 캣)",
+      "gimmick": "rotor",
+      "idea": "빙글빙글 도는 회전 발판 중앙 마스코트"
+    },
+    {
+      "file": "jump_popcat.png",
+      "name": "팝캣 (밈 캣)",
+      "gimmick": "jumpBoost",
+      "idea": "밟으면 뻥! 튀어 오르는 솟음 발판 아이콘"
+    },
+    {
+      "file": "ram_shinchan.png",
+      "name": "짱구",
+      "gimmick": "ram / piston",
+      "idea": "밀어내는 왕복 장애물·깜짝 방해 캐릭터"
+    },
+    {
+      "file": "speed_pikachu.png",
+      "name": "피카츄",
+      "gimmick": "speedBoost",
+      "idea": "번개 가속 발판 캐릭터"
+    },
+    {
+      "file": "wind_kirby.png",
+      "name": "커비",
+      "gimmick": "wind",
+      "idea": "옆에서 바람(돌풍)을 불어 주는 캐릭터"
+    },
+    {
+      "file": "crumble_creeper.png",
+      "name": "크리퍼 (마인크래프트)",
+      "gimmick": "fade",
+      "idea": "밟으면 1초 뒤 사라지는 발판 경고 아이콘"
+    }
+  ]
+}

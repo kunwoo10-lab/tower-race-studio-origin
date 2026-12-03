@@ -1,5 +1,5 @@
 import {preferences,updateTutorial} from './preferences.js';
-import {DEMO, BUILT_IN_COURSES, DIFFICULTY_META, bgmForCourse, MAX_FILE_BYTES, parseCourseFile, COLORS, MAX_QUESTIONS, clone, uid, blankQuestion, newCourse, validateCourse, cleanCourse, encodeCourse, decodeCourse, courseKey, formatTime, imageURL} from './courses.js';
+import {BUILT_IN_COURSES, DIFFICULTY_META, bgmForCourse, MAX_FILE_BYTES, parseCourseFile, COLORS, MAX_QUESTIONS, clone, uid, blankQuestion, newCourse, validateCourse, cleanCourse, encodeCourse, decodeCourse, courseKey, formatTime, imageURL} from './courses.js';
 import {CourseStore} from './course-store.js';
 import {districts,mechanicTips} from './world.js';
 import {TowerCore,DOUBLE_JUMP_COOLDOWN,GRIP_DURATION,GRIP_COOLDOWN,SHIELD_COOLDOWN} from './core.js';
@@ -9,6 +9,7 @@ import {LayoutEditor} from './layout-editor.js';
 import {altitudeProgress,layerFor,LAYERS} from './atmosphere.js';
 import {PlayerControls} from './controls.js';
 import {CEREMONIES,getCeremony,isCeremonyUnlocked,unlockForCourse,canPlayEmoteAt} from './ceremonies.js';
+import {spriteForMechanic} from './gimmicks.js';
 const $=id=>document.getElementById(id), make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const LEGACY='tower-studio-v1', PREFS='tower-race-prefs-v2';
 let storage, idb, legacy, prefs;
@@ -22,8 +23,7 @@ const byId=new Map(loadedCourses.map(c=>[c.id,c]));
 const builtInIds=new Set(BUILT_IN_COURSES.map(c=>c.id));
 const courses=[
   ...BUILT_IN_COURSES.map(c=>byId.get(c.id)||clone(c)),
-  byId.get(DEMO.id)||clone(DEMO),
-  ...loadedCourses.filter(c=>!builtInIds.has(c.id)&&c.id!==DEMO.id)
+  ...loadedCourses.filter(c=>!builtInIds.has(c.id)&&c.id!=='demo-tower-v1')
 ];
 const db={...preferences(prefs||legacy||{}),active:(prefs||legacy)?.active,cameraDefaultThird:true,courses};
 if(prefs&&!prefs.cameraDefaultThird)db.cameraMode='third';
@@ -41,7 +41,7 @@ const explorers=[
   ['균형 탐험가',`${GRIP_DURATION}초 동안 밀림을 60% 줄이고 발판 끝을 잡아요. (쿨타임 ${GRIP_COOLDOWN}초)`,'그립 보정','grip'],
   ['지혜 탐험가',`오답 하나를 지우고, 떨어지면 방패가 직전 발판으로 돌려보내요. (방패 쿨타임 ${SHIELD_COOLDOWN}초)`,'힌트·방패','shield']
 ];
-const renderer=new TowerRenderer($('world'),$('software-world'),message=>{renderHome();if(message)toast(message);},$('sky-world'));
+const renderer=new TowerRenderer($('world'),$('software-world'),message=>{renderHome();if(message)toast(message);},$('sky-world'),$('sprite-world'));
 renderer.pixel=db.graphicStyle==='pixel';renderer.preset=db.preset;renderer.resize();
 const reservedButtons=()=>[...document.querySelectorAll('.hud-actions, .hud-progress, .hud-center, #jump-btn, #ability-btn, #emote-btn, #recall-question, #review-wrong')];
 const layout=new StickLayout($('touch-pad'),db,reservedButtons);
@@ -112,9 +112,8 @@ function renderCeremonyDialog(){
 $('ceremony-open').onclick=()=>{renderCeremonyDialog();openDialog('ceremony-dialog');};
 function renderHome(){
   const c=active();$('character-detail').textContent=explorers[db.character][0]+' · '+explorers[db.character][1];renderCeremonyRow();renderer.course=c;renderer.character=db.character;renderer.dirty=true;document.title='타워 레이스 스튜디오';
-  renderSelect($('home-course'),db.active);
   const diffEntry=shared?null:Object.entries(DIFFICULTY_META).find(([,m])=>m.id===c.id);
-  $('course-kind').textContent=shared?'공유받은 코스':diffEntry?diffEntry[1].tag:c.id===DEMO.id?'체험 코스':'나의 코스';$('floor-badge').textContent=`${c.questions.length}층 코스`;
+  $('course-kind').textContent=shared?'공유받은 코스':diffEntry?diffEntry[1].tag:'나의 코스';$('floor-badge').textContent=`${c.questions.length}층 코스`;
   $('course-description').textContent=c.description||'나만의 문제로 완성하는 점프 타워';
   document.querySelectorAll('[data-difficulty]').forEach(b=>{const selected=!shared&&DIFFICULTY_META[b.dataset.difficulty]?.id===c.id;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
   document.querySelectorAll('[data-character]').forEach(b=>{const selected=Number(b.dataset.character)===db.character;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
@@ -124,7 +123,6 @@ function renderHome(){
   const best=record(),legacy=best?null:Math.min(record('manual-tower-v4')||Infinity,record(false)||Infinity,record(true)||Infinity);$('best-record').replaceChildren();const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-clock');icon.append(use);$('best-record').append(icon,document.createTextNode(best?`내 최고 기록 ${formatTime(best)} · ${db.mode==='normal'?'일반':'도전자'}`:Number.isFinite(legacy)?`이전 규칙 최고 기록 ${formatTime(legacy)}`:'첫 정상 기록을 만들어 보세요'));
   updateSoundButton();
 }
-$('home-course').onchange=e=>{const v=e.target.value;if(v==='__shared')return;clearShared();db.active=v;persist();renderHome();};
 document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>{const target=DIFFICULTY_META[b.dataset.difficulty]?.id;if(!target)return;clearShared();db.active=target;persist();renderHome();});
 document.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>{db.character=Number(b.dataset.character);persist();renderHome();});
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{db.mode=b.dataset.mode;persist();renderHome();});
@@ -187,7 +185,7 @@ $('edit-layout').onclick=()=>{
   closeDialog('settings-dialog');closeDialog('pause-dialog');controls.reset();
   document.body.classList.add('editing-layout');
   if(!game){
-    const c=active().questions.length?active():DEMO;
+    const c=active().questions.length?active():BUILT_IN_COURSES[0];
     layoutPreview=new TowerCore(c,db);layoutPreview.player.pitch=-.43;
     $('game-hud').hidden=false;
   }
@@ -286,13 +284,19 @@ function updateMechanicTip(){
   if(!game||game.worldTime<tipUntil)return;
   const next=tipQueue.shift(),banner=$('mechanic-tip');
   banner.hidden=!next;
-  if(next){banner.textContent=next;tipUntil=game.worldTime+3.5;}
+  if(next){
+    const file=spriteForMechanic(next.kind,game.floor),icon=$('mechanic-icon');
+    icon.hidden=!file;
+    if(file)icon.src='./assets/gimmicks/'+file;
+    $('mechanic-text').textContent=next.text;
+    tipUntil=game.worldTime+3.5;
+  }
 }
 function gameEvent(type,data){
   if(type==='question')showQuestion(data);
   if(type==='question-hide'){$('question-panel').hidden=true;$('recall-question').hidden=true;syncBgm();}
   if(type==='jump'||type==='double-jump')tone('jump');
-  if(type==='mechanic-tip'&&mechanicTips[data.kind]){tipQueue.push(mechanicTips[data.kind]);updateMechanicTip();}
+  if(type==='mechanic-tip'&&mechanicTips[data.kind]){tipQueue.push({kind:data.kind,text:mechanicTips[data.kind]});updateMechanicTip();}
   if(type==='hint'){const choice=$('question-options').children[data.index];if(choice){choice.disabled=true;choice.hidden=true;}toast('힌트! 오답 보기 하나를 지웠어요.',1800);}
   if(type==='shield'){controls.reset();toast('안전 방패! 직전 발판으로 돌아왔어요.',2400);}
   if(type==='grip-start'){tone('checkpoint');toast(`그립 보정 발동! ${data.duration}초 동안 밀림이 줄고 발판 끝을 잡아요.`,2000);}
@@ -405,7 +409,7 @@ $('summit-result').onclick=showSummitResult;
 $('replay-btn').onclick=startGame;$('result-home-btn').onclick=goHome;$('result-dialog').addEventListener('cancel',e=>{e.preventDefault();goHome();});
 function ensureEditable(){if(shared){const c=clone(shared);c.id=uid();db.courses.push(c);db.active=c.id;clearShared();persist(c);toast('공유받은 코스를 나의 코스로 가져왔어요.');}}
 function openEditor(){ensureEditable();editingIndex=0;renderEditor();openDialog('editor-dialog');}
-$('edit-btn').onclick=openEditor;$('editor-close').onclick=()=>closeDialog('editor-dialog');$('editor-dialog').addEventListener('close',renderHome);
+$('editor-close').onclick=()=>closeDialog('editor-dialog');$('editor-dialog').addEventListener('close',renderHome);
 function listQuestions(){
   const c=active();$('editor-count').textContent=`${c.questions.length}개`;$('question-list').replaceChildren();
   c.questions.forEach((q,i)=>{const b=make('button',i===editingIndex?'active':'');if(!q.prompt.trim()||q.options.some(x=>!x.trim()))b.classList.add('invalid');b.append(make('span','',String(i+1)),make('span','',q.prompt||'질문을 입력하세요'));b.setAttribute('aria-label',`${i+1}층 문제 편집: ${q.prompt||'빈 문제'}`);b.onclick=()=>{editingIndex=i;listQuestions();renderQuestionForm();};$('question-list').append(b);});
@@ -436,7 +440,6 @@ function checkedCourse(){const errors=validateCourse(active());if(errors.length)
 $('export-course').onclick=()=>{const c=checkedCourse();if(!c)return;const blob=new Blob([JSON.stringify(c,null,2)],{type:'application/json;charset=utf-8'}),u=URL.createObjectURL(blob),a=make('a');a.href=u;a.download=(c.title.replace(/[^\p{L}\p{N}_-]/gu,'_')||'tower-course')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('코스 파일을 저장했어요. 다른 기기에서 불러올 수 있어요.');};
 $('import-home').onclick=$('import-editor').onclick=()=>{$('course-file').value='';$('course-file').click();};
 $('import-play').onclick=startGame;
-$('import-edit').onclick=()=>{closeDialog('import-dialog');openEditor();};
 $('course-file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   let c;
@@ -445,14 +448,14 @@ $('course-file').onchange=async e=>{
     c=updateTutorial(parseCourseFile(await file.text()));
   }catch(error){
     $('import-title').textContent='코스를 불러오지 못했어요';$('import-message').textContent=error.message;
-    $('import-play').hidden=$('import-edit').hidden=true;openDialog('import-dialog');return;
+    $('import-play').hidden=true;openDialog('import-dialog');return;
   }
   c.id=uid();clearShared();db.courses.push(c);db.active=c.id;editingIndex=0;
   const saved=await persist(c);
   closeDialog('editor-dialog');renderHome();
   $('import-title').textContent=c.title;
   $('import-message').textContent=c.questions.length+'층 코스를 불러왔어요. '+(saved?'이 기기에 저장했어요.':'기기 저장 공간이 부족해요. 원본 파일을 보관해 주세요.');
-  $('import-play').hidden=$('import-edit').hidden=false;openDialog('import-dialog');
+  $('import-play').hidden=false;openDialog('import-dialog');
 };
 $('question-image-file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;const q=active().questions[editingIndex];

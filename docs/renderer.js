@@ -4,6 +4,7 @@ import {WebGLView} from './gl.js';
 import {SoftwareView} from './software.js';
 import {H} from './world.js';
 import {Atmosphere,altitudeProgress} from './atmosphere.js';
+import {GimmickSprites} from './gimmicks.js';
 export function viewFor(course,game,w,h,t,reduced=false,camera=null){
   const aspect=w/h;let eye,near=.065,far=135,fov=75,ox=0,oy=0;
   if(game){eye=camera||game.cameraFor(reduced);fov=Math.min(88,game.fov+eye.fovLift);}
@@ -17,7 +18,7 @@ export function viewFor(course,game,w,h,t,reduced=false,camera=null){
 export function drawingSize(w,h,scale,cpu,dpr=1,preset='balanced'){const tablet=preset==='tablet',budget=cpu?540*340:tablet?960*600:1280*800,m=Math.min(Math.min(tablet?1.25:1.5,Math.max(1,dpr)),Math.sqrt(budget/Math.max(1,w*h)))*scale;
   return [Math.max(2,2*Math.floor(w*m/2)),Math.max(2,2*Math.floor(h*m/2))];}
 export class TowerRenderer{
-  constructor(gpu,cpu,notify,skyCanvas=null){this.preset='tablet';this.pixel=true;this.touring=false;this.atmosphere=skyCanvas?new Atmosphere(skyCanvas):null;this.atmosphere?.ready.then(()=>{this.dirty=true;});this.gpu=gpu;this.cpu=cpu;this.notify=notify;this.scene=new TowerScene();this.character=0;const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');this.reduced=motionPreference.matches;
+  constructor(gpu,cpu,notify,skyCanvas=null,spriteCanvas=null){this.preset='tablet';this.pixel=true;this.touring=false;this.atmosphere=skyCanvas?new Atmosphere(skyCanvas):null;this.atmosphere?.ready.then(()=>{this.dirty=true;});this.sprites=spriteCanvas?new GimmickSprites(spriteCanvas):null;this.sprites?.ready.then(()=>{this.dirty=true;});this.gpu=gpu;this.cpu=cpu;this.notify=notify;this.scene=new TowerScene();this.character=0;const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');this.reduced=motionPreference.matches;
     motionPreference.addEventListener?.('change',e=>{this.reduced=e.matches;this.dirty=true;});
     this.samples=new Float32Array(150);this.resetMeter();this.select();window.addEventListener('resize',()=>this.resize());
     gpu.addEventListener('webglcontextlost',e=>{e.preventDefault();this.select(true);this.notify?.(this.note);});
@@ -28,7 +29,7 @@ export class TowerRenderer{
       try{this.view=new SoftwareView(this.cpu);}catch{this.note='3D 화면을 시작할 수 없어요. Chrome이나 삼성 인터넷에서 다시 열어 주세요.';}}
     this.isCPU=this.view?.canvas===this.cpu;this.gpu.hidden=this.view?.canvas!==this.gpu;this.cpu.hidden=!this.isCPU;this.initialSize=true;this.resize();this.resetMeter();}
   resize(){if(!this.view)return;const c=this.view.canvas,rect=c.getBoundingClientRect();this.w=Math.max(1,rect.width);this.h=Math.max(1,rect.height);
-    const [w,h]=drawingSize(this.w,this.h,this.scale,this.isCPU,window.devicePixelRatio,this.preset);if(this.initialSize||w!==c.width||h!==c.height){this.view.resize(w,h);this.atmosphere?.resize(w,h);this.initialSize=false;}this.dirty=true;}
+    const [w,h]=drawingSize(this.w,this.h,this.scale,this.isCPU,window.devicePixelRatio,this.preset);if(this.initialSize||w!==c.width||h!==c.height){this.view.resize(w,h);this.atmosphere?.resize(w,h);this.sprites?.resize(w,h);this.initialSize=false;}this.dirty=true;}
   resetMeter(){this.n=this.cursor=this.last=this.next=this.adaptAt=this.fast=this.since=0;}
   sample(now,ms){if(!(ms>0&&ms<1500))return;this.samples[this.cursor]=ms;this.cursor=(this.cursor+1)%this.samples.length;this.n=Math.min(this.n+1,this.samples.length);this.since++;
     if(!this.adaptAt)this.adaptAt=now;if(now-this.adaptAt<2400||this.since<8)return;
@@ -45,5 +46,5 @@ export class TowerRenderer{
     const t=game?game.worldTime:now*.001;const camera=game?.cameraFor(this.reduced);this.scene.prepare(this.course,game,this.character);this.scene.animate(t,game,camera,this.w/this.h);
     const view=viewFor(this.course,game,this.w,this.h,t,this.reduced,camera);
     view.pixel=this.pixel;view.hasSky=this.atmosphere?.draw(view,this.reduced?0:t,this.scale)??false;
-    this.view.draw(this.scene,view);this.dirty=false;}
+    this.view.draw(this.scene,view);this.sprites?.draw(this.scene,view,game,this.reduced?0:t);this.dirty=false;}
 }
