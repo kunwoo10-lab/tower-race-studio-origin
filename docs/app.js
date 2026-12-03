@@ -25,12 +25,13 @@ const courses=[
   byId.get(DEMO.id)||clone(DEMO),
   ...loadedCourses.filter(c=>!builtInIds.has(c.id)&&c.id!==DEMO.id)
 ];
-const db={...preferences(prefs||legacy||{}),active:(prefs||legacy)?.active,courses};
+const db={...preferences(prefs||legacy||{}),active:(prefs||legacy)?.active,cameraDefaultThird:true,courses};
+if(prefs&&!prefs.cameraDefaultThird)db.cameraMode='third';
 if(!db.courses.some(c=>c.id===db.active))db.active=DIFFICULTY_META.easy.id;
 function savePreferences(){
   try{const {courses,...settings}=db;storage.setItem(PREFS,JSON.stringify(settings));return true;}catch{return false;}
 }
-if(legacy&&courseStore.migrated&&savePreferences()){try{storage.removeItem(LEGACY);}catch{}}
+if((legacy&&courseStore.migrated)||(prefs&&!prefs.cameraDefaultThird)){if(savePreferences()&&legacy&&courseStore.migrated){try{storage.removeItem(LEGACY);}catch{}}}
 legacy=prefs=null;
 let storageError=false,shared=null,game=null,editingIndex=0,toastTimer,undoAction=null,lastHud=0,lastFrame=0;
 let audio=null, layoutPreview=null, currentLayer=-1,leaveAction='',tipUntil=0;
@@ -201,7 +202,7 @@ function syncBgm(restart=false){
   const track=bgmForCourse(game.course);
   if(!bgm||bgmTrack!==track){
     if(bgm){bgm.pause();bgm.removeAttribute('src');bgm.load();}
-    bgm=new Audio(track);bgm.loop=true;bgm.preload='auto';bgmTrack=track;
+    bgm=new Audio(track);bgm.loop=true;bgm.preload='metadata';bgmTrack=track;
   }else if(restart){try{bgm.currentTime=0;}catch{}}
   const duck=!$('question-panel').hidden?.65:1;
   bgm.volume=Math.max(0,Math.min(1,db.volume*BGM_GAIN*duck));

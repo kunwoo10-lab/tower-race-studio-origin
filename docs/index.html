@@ -68,7 +68,7 @@
 <section id="game-hud" hidden aria-label="게임 현황">
   <div class="hud-top"><div class="hud-progress"><span class="hud-icon"><svg><use href="#i-tower"/></svg></span><div><span id="hud-category">출발 광장</span><span id="hud-district" class="district-label"></span><span id="hud-layer" class="layer-label"></span><b><span id="hud-floor">1</span><small> / <span id="hud-total">9</span>층</small></b></div><div class="hud-count"><span id="hud-correct">0</span><span>정답</span></div></div>
   <div class="hud-center"><span id="hud-title"></span><div class="time-display"><svg><use href="#i-clock"/></svg><b id="hud-time">00:00</b></div></div>
-  <div class="hud-actions"><button id="summit-result" class="white-btn view-switch" hidden>기록 보기</button><button id="camera-btn" class="white-btn view-switch" aria-label="3인칭으로 전환"><svg><use href="#i-camera"/></svg><span id="camera-caption">1인칭</span></button><button id="checkpoint-btn" class="icon-btn white-btn" aria-label="깃발로 돌아가기"><svg><use href="#i-flag"/></svg></button><button id="pause-btn" class="icon-btn white-btn" aria-label="일시 정지"><svg><use href="#i-pause"/></svg></button></div></div>
+  <div class="hud-actions"><button id="summit-result" class="white-btn view-switch" hidden>기록 보기</button><button id="camera-btn" class="white-btn view-switch" aria-label="1인칭으로 전환"><svg><use href="#i-camera"/></svg><span id="camera-caption">3인칭</span></button><button id="checkpoint-btn" class="icon-btn white-btn" aria-label="깃발로 돌아가기"><svg><use href="#i-flag"/></svg></button><button id="pause-btn" class="icon-btn white-btn" aria-label="일시 정지"><svg><use href="#i-pause"/></svg></button></div></div>
   <div id="mechanic-tip" class="mechanic-tip" role="status" hidden></div>
   <div id="floor-track" class="floor-track" aria-label="층별 진행 상태"></div>
   <div class="reticle" aria-hidden="true"></div>
@@ -110,7 +110,7 @@
   <fieldset class="settings-group"><legend>화면과 카메라</legend>
     <label for="graphic-preset">그래픽 모드</label><select id="graphic-preset"><option value="tablet">태블릿 절전 (가벼운 그래픽)</option><option value="balanced">균형 (높은 해상도)</option></select>
     <label for="graphic-style">블록 표면</label><select id="graphic-style"><option value="pixel">도트 그래픽</option><option value="flat">단색 그래픽</option></select>
-    <label for="camera-mode">카메라 시점</label><select id="camera-mode"><option value="first">1인칭 · 눈높이</option><option value="third">3인칭 · 숄더뷰</option></select>
+    <label for="camera-mode">카메라 시점</label><select id="camera-mode"><option value="third">3인칭 · 숄더뷰</option><option value="first">1인칭 · 눈높이</option></select>
     <div id="distance-row" class="setting-wide" hidden><label for="camera-distance">카메라 거리</label><div><output id="distance-value"></output><input id="camera-distance" type="range" min="2.2" max="4.8" step=".05"></div></div>
     <label for="camera-fov">시야각</label><div><output id="fov-value"></output><input id="camera-fov" type="range" min="60" max="88" step="1"></div>
   </fieldset></div>

@@ -4,6 +4,7 @@ import {jumpPose} from './jump-motion.js';
 import {canPlayEmoteAt,ceremonyPose,getCeremony} from './ceremonies.js';
 
 const SPEED=5.9,JUMP=7.95,GRAVITY=20.5,COYOTE=.14,BUFFER=.14,EPS=.0001;
+const nonShadowKinds=new Set(['gate','rail','post','girder','column','flagpole']);
 export const DOUBLE_JUMP_COOLDOWN=6,GRIP_DURATION=5,GRIP_COOLDOWN=10,SHIELD_COOLDOWN=60;
 const approach=(current,goal,delta)=>current+clamp(goal-current,-delta,delta);
 
@@ -79,12 +80,28 @@ export class TowerCore {
     this.emote.elapsed+=dt;
     this.emote.zoom=Math.min(1,this.emote.zoom+dt*4);
   }
+  shadowFor(foot){
+    const lo=Math.max(0,this.firstPossibleFloor(foot.y-12)),hi=this.lastPossibleFloor(foot.y+.1);
+    let best=null;
+    for(let f=hi;f>=lo;f--){
+      for(const b of this.stages[f].solids){
+        if(nonShadowKinds.has(b.kind)||b.y>foot.y+.06)continue;
+        if(best&&b.y<=best.y)continue;
+        if(!solidAt(b,this.worldTime,this.solved)||!onBox(b,foot.x,foot.z,R*.82))continue;
+        best=b;
+      }
+    }
+    if(!best)return null;
+    const x=best.rotating||best.hx<=.18?foot.x:clamp(foot.x,best.x-best.hx+.16,best.x+best.hx-.16);
+    const z=best.rotating||best.hz<=.18?foot.z:clamp(foot.z,best.z-best.hz+.16,best.z+best.hz-.16);
+    return {x,y:best.y,z,height:Math.max(0,foot.y-best.y),floor:best.floor};
+  }
   get camera(){return this.cameraFor(false);}
   cameraFor(reducedMotion){
     const p=this.player,q=this.previous,a=clamp(this.accumulator/STEP,0,1);
     const foot={x:q.x+(p.x-q.x)*a,y:q.y+(p.y-q.y)*a,z:q.z+(p.z-q.z)*a};
     const pose=jumpPose(this);
-    const eye={x:foot.x,y:foot.y+EYE,z:foot.z,yaw:p.yaw,pitch:p.pitch,foot,pose,ceremony:null,showAvatar:false,showHands:false,fovLift:0};
+    const eye={x:foot.x,y:foot.y+EYE,z:foot.z,yaw:p.yaw,pitch:p.pitch,foot,pose,ceremony:null,shadow:null,showAvatar:false,showHands:false,fovLift:0};
     if(this.emote){
       const t=clamp(this.emote.zoom,0,1),eased=t*(2-t);
       const d=1.15+(Math.max(3.0,this.distance)-1.15)*eased;
@@ -107,6 +124,7 @@ export class TowerCore {
       eye.x+=dx*reach;eye.y+=dy*reach;eye.z+=dz*reach;
       eye.showAvatar=reach>.75;
       eye.ceremony=ceremonyPose(this.emote.id,reducedMotion?1.15:this.emote.elapsed);
+      if(eye.showAvatar)eye.shadow=this.shadowFor({x:foot.x,y:foot.y+(eye.ceremony?.jumpY||0),z:foot.z});
       return eye;
     }
     if(this.cameraMode==='first'){
@@ -135,6 +153,7 @@ export class TowerCore {
       if(solidAt(b,this.worldTime,this.solved))reach=rayBox(b,eye,dx,dy,dz,reach);
     }
     eye.x+=dx*reach;eye.y+=dy*reach;eye.z+=dz*reach;eye.showAvatar=reach>.90;
+    if(eye.showAvatar)eye.shadow=this.shadowFor(foot);
     return eye;
   }
   look(dx,dy){

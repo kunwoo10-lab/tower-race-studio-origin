@@ -244,6 +244,12 @@ function danger(m,b,t,state,detail){
   }
 }
 const homeOpen={has:()=>true};
+const shadowTones=['#1d3540','#2b4956','#3c5d6b'];
+function dropShadow(m,sh){
+  const k=clamp(sh.height/3.8,0,1),size=.56-.26*k;
+  const color=shadowTones[k<.33?0:k<.70?1:2];
+  for(const angle of [0,Math.PI/4])m.box(sh.x,sh.y+.022,sh.z,size,.012,size,color,angle);
+}
 export class TowerScene{
   constructor(){
     this.fixed=new Mesh(32768);this.dynamic=new Mesh(8192);this.stages=[];this.game=undefined;this.state={};
@@ -300,6 +306,7 @@ export class TowerScene{
       const p=game.player,speed=Math.hypot(p.vx,p.vz);
       const stride=p.grounded?Math.sin(time*10)*Math.min(.47,speed*.08)*(1-camera.pose.compression):0;
       avatar(this.dynamic,camera.foot,this.character,p.yaw,1,stride,camera.pose,camera.ceremony||null);
+      if(camera.shadow)dropShadow(this.dynamic,camera.shadow);
     }else if(game&&camera?.showHands){
       firstPersonArms(this.dynamic,camera,this.character,aspect,Math.min(88,game.fov+camera.fovLift));
     }

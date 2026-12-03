@@ -27,7 +27,7 @@ export function preferences(saved={}){
   return {
     character:[0,1,2].includes(saved.character)?saved.character:0,
     mode:saved.mode==='challenge'?'challenge':'normal',sound:saved.sound===undefined?true:!!saved.sound,
-    sensitivity:number(saved.sensitivity,1,.45,1.8),cameraMode:saved.cameraMode==='third'?'third':'first',
+    sensitivity:number(saved.sensitivity,1,.45,1.8),cameraMode:saved.cameraMode==='first'?'first':'third',
     fov:number(saved.fov,75,60,88),distance:number(saved.distance,3.55,2.2,4.8),
     preset:saved.preset==='balanced'?'balanced':'tablet',hideTouch:saved.hideTouch===true,
     volume:Number.isFinite(saved.volume)?clamp(saved.volume,0,1):.65,

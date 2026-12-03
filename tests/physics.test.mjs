@@ -28,7 +28,8 @@ function findKind(g,kind){return g.stages.flatMap(st=>st.solids).find(b=>b.kind=
 const position=g=>[g.player.x,g.player.y,g.player.z];
 test('legacy assistance settings are discarded and teacher edits survive tutorial migration',()=>{
   const prefs=preferences({assist:true,controlVersion:1,cameraMode:'legacy',sound:true,fov:999,distance:40});
-  assert.equal(prefs.assist,undefined);assert.equal(prefs.cameraMode,'first');assert.equal(prefs.fov,88);
+  assert.equal(prefs.assist,undefined);assert.equal(prefs.cameraMode,'third');assert.equal(prefs.fov,88);
+  assert.equal(preferences({cameraMode:'first'}).cameraMode,'first');
   const c=clone(DEMO);c.questions[0].explanation='점프 도우미가 켜져 있으면 방향키 없이 점프만 눌러도 가까운 발판을 향해 뛰어요.';
   c.questions[2].explanation='우리 반 설명';updateTutorial(c);assert.equal(c.questions[0].explanation,DEMO.questions[0].explanation);assert.equal(c.questions[2].explanation,'우리 반 설명');
   const g=run(9,{assist:true});const b=g.stage.start;
@@ -182,4 +183,27 @@ test('54 floors narrow with progress; rendering geometry and collision windows a
     fresh.setView({cameraMode:'third'});s.prepare(fresh.course,fresh,i%3);s.animate(i,fresh,fresh.camera);
   }
   for(const [i,array] of [s.fixed.data,s.dynamic.data,s.fixed.bounds,s.dynamic.bounds].entries())assert.equal(array,before[i]);
+});
+test('third-person drop shadow projects onto highest solid platform below and hides in first person or void',()=>{
+  const g=run(9,{cameraMode:'first'});
+  const b=g.stage.start;
+  assert.equal(g.camera.shadow,null);
+  g.setView({cameraMode:'third'});
+  const grounded=g.camera.shadow;
+  assert.ok(grounded);
+  assert.equal(grounded.y,b.y);
+  assert.equal(grounded.height,0);
+  inAir(g,b.x,b.y+1.4,b.z,0);
+  const airborne=g.camera.shadow;
+  assert.ok(airborne);
+  assert.equal(airborne.y,b.y);
+  assert.ok(airborne.height>1.35&&airborne.height<1.45);
+  inAir(g,20,b.y+1.4,20,0);
+  assert.equal(g.camera.shadow,null);
+  inAir(g,b.x,b.y+1.4,b.z,0);
+  const s=new TowerScene();s.prepare(g.course,g,0);
+  s.animate(g.worldTime,g,g.camera);
+  const withShadow=s.dynamic.size;
+  s.animate(g.worldTime,g,{...g.camera,shadow:null});
+  assert.equal(withShadow-s.dynamic.size,2*216);
 });
