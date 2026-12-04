@@ -3,7 +3,7 @@ import {H,EYE,BODY,R,STEP,clamp,makeFloor,movePlatforms,solidAt,onBox,topContact
 import {jumpPose} from './jump-motion.js';
 import {canPlayEmoteAt,ceremonyPose,getCeremony} from './ceremonies.js';
 
-const SPEED=5.9,JUMP=7.95,GRAVITY=20.5,COYOTE=.14,BUFFER=.14,EPS=.0001;
+const SPEED=5.9,JUMP=8.35,GRAVITY=21.8,COYOTE=.14,BUFFER=.14,EPS=.0001;
 const nonShadowKinds=new Set(['gate','rail','post','girder','column','flagpole']);
 export const DOUBLE_JUMP_COOLDOWN=6,GRIP_DURATION=5,GRIP_COOLDOWN=10,SHIELD_COOLDOWN=60;
 const approach=(current,goal,delta)=>current+clamp(goal-current,-delta,delta);
@@ -344,19 +344,28 @@ export class TowerCore {
     let next=from+delta;
     for(const b of this.contacts){
       if(!solidAt(b,this.worldTime,this.solved)||p.y>=b.y-EPS||p.y+BODY<=b.y-b.height+EPS)continue;
+      if(!nonShadowKinds.has(b.kind)&&p.y>=b.y-.08&&p.vy>-14)continue;
       if(b.rotating){
         const fraction=rotatingWallFraction(b,p,key==='x'?delta:0,key==='z'?delta:0);
         const stop=from+delta*fraction;next=delta>0?Math.min(next,stop):Math.max(next,stop);continue;
       }
       if(Math.abs(p[other]-b[other])>=b[oh]+R-EPS)continue;
       const lo=b[key]-b[h]-R,hi=b[key]+b[h]+R;
-      if(delta>0&&from<=b[key]&&next>lo)next=Math.min(next,lo);
-      else if(delta<0&&from>=b[key]&&next<hi)next=Math.max(next,hi);
+      if(delta>0&&from<=lo+.06&&next>lo)next=Math.min(next,lo);
+      else if(delta<0&&from>=hi-.06&&next<hi)next=Math.max(next,hi);
     }
     p[key]=next;
     if(Math.abs(next-from-delta)>EPS){
       if(key==='x'){p.vx=0;this.kickX=0;}else{p.vz=0;this.kickZ=0;}
     }
+  }
+  hasHeadroom(b,x,z,r){
+    for(const o of this.contacts){
+      if(o===b||!solidAt(o,this.worldTime,this.solved))continue;
+      const bottom=o.y-o.height;
+      if(bottom>b.y-.2&&bottom<b.y+BODY-EPS&&onBox(o,x,z,r))return false;
+    }
+    return true;
   }
   vertical(dt){
     const p=this.player,from=this.previous,end=this.sweepEnd;
@@ -370,7 +379,7 @@ export class TowerCore {
       if(!solidAt(b,this.worldTime,this.solved))continue;
       let a=topContact(b,from,end,footR);
       const rise=Math.max(0,b.y-b.prevY);
-      if(a===Infinity&&p.vy<=(b.y-b.prevY)/dt+.05&&end.y<=b.y+EPS&&from.y>=b.prevY-Math.max(.02,rise+.005)&&onBox(b,p.x,p.z,footR))a=0;
+      if(a===Infinity&&!nonShadowKinds.has(b.kind)&&p.vy<=(b.y-b.prevY)/dt+.05&&end.y<=b.y+EPS&&from.y>=b.prevY-Math.max(.085,rise+.005)&&onBox(b,p.x,p.z,footR)&&this.hasHeadroom(b,p.x,p.z,footR))a=0;
       if(a<earliest){earliest=a;landing=b;}
       const previousBottom=b.prevY-b.height,bottom=b.y-b.height;
       if(end.y+BODY>=bottom&&from.y+BODY<=previousBottom+EPS&&end.y>from.y&&onBox(b,p.x,p.z))
