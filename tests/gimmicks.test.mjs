@@ -5,6 +5,7 @@ import path from 'node:path';
 import {DEMO} from '../docs/courses.js';
 import {TowerCore} from '../docs/core.js';
 import {TowerScene} from '../docs/scenery.js';
+import {STEP, hazardState} from '../docs/world.js';
 import {viewFor} from '../docs/renderer.js';
 import {GIMMICK_FILES, GimmickSprites, collectBillboards, spriteForMechanic} from '../docs/gimmicks.js';
 
@@ -125,4 +126,114 @@ test('GimmickSprites enforces pixel budget and draws visible sprites onto mocked
   const clearsBeforeHome = clears;
   assert.equal(sprites.draw(scene, view, null, 0), 0);
   assert.equal(clears, clearsBeforeHome + 1);
+});
+
+test('character gimmicks actively help or hinder gameplay across all 10 characters', () => {
+  const course40 = {...DEMO, checkpointEvery: 3, questions: Array(40).fill(DEMO.questions[0])};
+  const events = [];
+  const g = new TowerCore(course40, {mode: 'normal', character: 0}, (type, data) => {
+    if (type === 'gimmick-effect') events.push(data);
+  });
+  g.start();
+  const place = b => {
+    Object.assign(g.player, {x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0});
+    g.previous = {x: b.x, y: b.y, z: b.z};
+    g.leaveHeight = b.y;
+    g.kickX = g.kickZ = 0;
+    g.land(b);
+  };
+
+  // Nyan Cat (even speedBoost) & Pikachu (odd speedBoost)
+  const evenSpeed = g.stages.find(st => st.floor % 2 === 0 && st.pads.some(p => p.kind === 'speedBoost'))
+    .pads.find(p => p.kind === 'speedBoost');
+  place(evenSpeed);
+  assert.equal(g.speedMult, 1.32);
+  assert.ok(g.floatUntil > g.worldTime);
+  assert.equal(events.at(-1).character, 'nyancat');
+
+  const oddSpeed = g.stages.find(st => st.floor % 2 === 1 && st.pads.some(p => p.kind === 'speedBoost'))
+    .pads.find(p => p.kind === 'speedBoost');
+  place(oddSpeed);
+  assert.equal(g.speedMult, 1.38);
+  assert.ok(g.jumpBoostUntil > g.worldTime);
+  assert.equal(events.at(-1).character, 'pikachu');
+
+  // Doraemon (flag start cooldown reset, once per flag floor)
+  g.doubleJumpReadyAt = g.worldTime + 10;
+  g.gripReadyAt = g.worldTime + 10;
+  const flagStage = g.stages.find(st => st.flag && st.floor > 0);
+  for (let f = 0; f < flagStage.floor; f++) g.solved.add(f);
+  place(flagStage.start);
+  assert.equal(g.doubleJumpReadyAt, 0);
+  assert.equal(g.gripReadyAt, 0);
+  assert.equal(events.at(-1).character, 'doraemon');
+  g.doubleJumpReadyAt = g.worldTime + 5;
+  place(flagStage.start);
+  assert.ok(g.doubleJumpReadyAt > 0);
+
+  // Anywhere Door (unlocked exit[0] tailwind boost, once per floor)
+  g.solved.add(flagStage.floor);
+  place(flagStage.exits[0]);
+  assert.ok(g.speedUntil > g.worldTime);
+  assert.equal(events.at(-1).character, 'door');
+
+  // Takecopter (updraft 4s glide & falling speed cap)
+  const updraft = g.stages.flatMap(st => st.pads).find(p => p.kind === 'updraft');
+  Object.assign(g.player, {x: updraft.x, y: updraft.y + 1.2, z: updraft.z, vy: -12, grounded: false, support: null});
+  g.previous = {...g.player};
+  g.tick(STEP);
+  assert.ok(g.glideUntil > g.worldTime);
+  assert.ok(g.player.vy >= -6.2);
+  assert.equal(events.at(-1).character, 'takecopter');
+
+  // Creeper (horizontal burst at fade hiddenAt)
+  const fadePad = g.stages.flatMap(st => st.pads).find(p => p.kind === 'fade');
+  fadePad.hiddenAt = g.worldTime + 0.01;
+  fadePad.backAt = g.worldTime + 3.0;
+  Object.assign(g.player, {x: fadePad.x + 0.4, y: fadePad.y + 0.2, z: fadePad.z, vx: 0, vy: 0, vz: 0, grounded: false, support: null});
+  g.previous = {...g.player};
+  g.kickX = g.kickZ = 0;
+  g.tick(STEP * 3);
+  assert.ok(Math.hypot(g.kickX, g.kickZ) > 3.0);
+  assert.equal(events.at(-1).character, 'creeper');
+
+  // Shin-chan (piston hit applies dizzyUntil slowdown)
+  const piston = g.stages.flatMap(st => st.pads).find(p => p.kind === 'piston');
+  let hitTime = g.worldTime;
+  while (hitTime < g.worldTime + 8) {
+    const h = hazardState(piston, hitTime);
+    if (h.active && Math.abs(h.offset) < 0.15) break;
+    hitTime += STEP;
+  }
+  g.worldTime = hitTime;
+  g.hitAfter = 0;
+  place(piston);
+  g.tick(STEP);
+  assert.ok(g.dizzyUntil > g.worldTime);
+  assert.equal(events.at(-1).character, 'shinchan');
+
+  // Maxwell (rotor > 1.6s nudges player & warns once)
+  const rotor = g.stages.flatMap(st => st.pads).find(p => p.kind === 'rotor');
+  place(rotor);
+  for (let i = 0; i < Math.round(1.8 / STEP); i++) g.tick(STEP);
+  assert.equal(events.some(e => e.character === 'maxwell'), true);
+
+  // Kirby (wind warning inhale pulls toward Kirby before gust)
+  const wind = g.stages.flatMap(st => st.extras).find(p => p.kind === 'wind');
+  let warnTime = g.worldTime;
+  let warnSide = 1;
+  while (warnTime < g.worldTime + 8) {
+    const h = hazardState(wind, warnTime);
+    if (h.warning && !h.active) { warnSide = h.side; break; }
+    warnTime += STEP;
+  }
+  g.worldTime = warnTime;
+  g.kirbyCueAt = -Infinity;
+  Object.assign(g.player, {x: wind.x, y: wind.y + 1.0, z: wind.z, vx: 0, vy: 0, vz: 0, grounded: false, support: null});
+  g.previous = {...g.player};
+  g.kickX = g.kickZ = 0;
+  g.tick(STEP);
+  const pulled = wind.east ? g.kickZ : g.kickX;
+  assert.ok(pulled * -warnSide > 0, 'expected Kirby inhale to pull toward wind side');
+  assert.equal(events.at(-1).character, 'kirby');
 });

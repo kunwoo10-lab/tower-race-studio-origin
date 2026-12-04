@@ -1,5 +1,5 @@
 import {preferences,updateTutorial} from './preferences.js';
-import {BUILT_IN_COURSES, DIFFICULTY_META, bgmForCourse, MAX_FILE_BYTES, parseCourseFile, COLORS, MAX_QUESTIONS, clone, uid, blankQuestion, newCourse, validateCourse, cleanCourse, encodeCourse, decodeCourse, courseKey, formatTime, imageURL} from './courses.js';
+import {BUILT_IN_COURSES, DIFFICULTY_META, bgmForCourse, MAX_FILE_BYTES, parseCourseFile, COLORS, MAX_QUESTIONS, clone, uid, blankQuestion, newCourse, validateCourse, cleanCourse, prepareCourseForRun, encodeCourse, decodeCourse, courseKey, formatTime, imageURL} from './courses.js';
 import {CourseStore} from './course-store.js';
 import {districts,mechanicTips} from './world.js';
 import {TowerCore,DOUBLE_JUMP_COOLDOWN,GRIP_DURATION,GRIP_COOLDOWN,SHIELD_COOLDOWN} from './core.js';
@@ -10,7 +10,7 @@ import {altitudeProgress,layerFor,LAYERS} from './atmosphere.js';
 import {PlayerControls} from './controls.js';
 import {CEREMONIES,getCeremony,isCeremonyUnlocked,unlockForCourse,canPlayEmoteAt} from './ceremonies.js';
 import {spriteForMechanic} from './gimmicks.js';
-import {rankingClient,difficultyForCourse,formatRankTime,sanitizeName,sanitizeClassName,filterRankEntries,collectClassNames} from './ranking.js';
+import {rankingClient,difficultyForCourse,formatRankTime,sanitizeName,filterRankEntries} from './ranking.js';
 const $=id=>document.getElementById(id), make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const LEGACY='tower-studio-v1', PREFS='tower-race-prefs-v2';
 let storage, idb, legacy, prefs;
@@ -23,7 +23,7 @@ const loadedCourses=(await courseStore.load(oldCourses)).filter(usable).map(upda
 const byId=new Map(loadedCourses.map(c=>[c.id,c]));
 const builtInIds=new Set(BUILT_IN_COURSES.map(c=>c.id));
 const courses=[
-  ...BUILT_IN_COURSES.map(c=>byId.get(c.id)||clone(c)),
+  ...BUILT_IN_COURSES.map(c=>clone(c)),
   ...loadedCourses.filter(c=>!builtInIds.has(c.id)&&c.id!=='demo-tower-v1')
 ];
 const db={...preferences(prefs||legacy||{}),active:(prefs||legacy)?.active,cameraDefaultThird:true,courses};
@@ -35,12 +35,12 @@ function savePreferences(){
 if((legacy&&courseStore.migrated)||(prefs&&!prefs.cameraDefaultThird)){if(savePreferences()&&legacy&&courseStore.migrated){try{storage.removeItem(LEGACY);}catch{}}}
 legacy=prefs=null;
 let storageError=false,shared=null,game=null,editingIndex=0,toastTimer,undoAction=null,lastHud=0,lastFrame=0;
-let audio=null, layoutPreview=null, currentLayer=-1,leaveAction='',tipUntil=0,lastFinish=null,lastSubmittedId=null;
+let audio=null, layoutPreview=null, currentLayer=-1,leaveAction='',tipUntil=0,lastFinish=null,lastSubmittedId=null,leaveRankSubmitted=false;
 const tipQueue=[];
 const RANK_PROFILE_KEY='tower-race-rank-profile-v1';
-const rankingView={diff:'easy',mode:'all',className:'',entries:[],loading:false,reqId:0};
-function loadRankProfile(){try{const p=JSON.parse(localStorage.getItem(RANK_PROFILE_KEY)||'null');return{name:sanitizeName(p?.name||''),className:sanitizeClassName(p?.className||'')};}catch{return{name:'',className:''};}}
-function saveRankProfile(name,className){try{localStorage.setItem(RANK_PROFILE_KEY,JSON.stringify({name,className}));}catch{}}
+const rankingView={entries:[],loading:false,reqId:0};
+function loadRankProfile(){try{const p=JSON.parse(localStorage.getItem(RANK_PROFILE_KEY)||'null');return{name:sanitizeName(p?.name||'')};}catch{return{name:''};}}
+function saveRankProfile(name){try{localStorage.setItem(RANK_PROFILE_KEY,JSON.stringify({name}));}catch{}}
 const explorers=[
   ['바람 탐험가',`공중에서 한 번 더 점프해요. (쿨타임 ${DOUBLE_JUMP_COOLDOWN}초)`,'더블 점프','wind'],
   ['균형 탐험가',`${GRIP_DURATION}초 동안 밀림을 60% 줄이고 발판 끝을 잡아요. (쿨타임 ${GRIP_COOLDOWN}초)`,'그립 보정','grip'],
@@ -290,6 +290,7 @@ function updateMechanicTip(){
   const next=tipQueue.shift(),banner=$('mechanic-tip');
   banner.hidden=!next;
   if(next){
+    banner.classList.remove('help','hazard');
     const file=spriteForMechanic(next.kind,game.floor),icon=$('mechanic-icon');
     icon.hidden=!file;
     if(file)icon.src='./assets/gimmicks/'+file;
@@ -302,6 +303,15 @@ function gameEvent(type,data){
   if(type==='question-hide'){$('question-panel').hidden=true;$('recall-question').hidden=true;syncBgm();}
   if(type==='jump'||type==='double-jump')tone('jump');
   if(type==='mechanic-tip'&&mechanicTips[data.kind]){tipQueue.push({kind:data.kind,text:mechanicTips[data.kind]});updateMechanicTip();}
+  if(type==='gimmick-effect'&&data){
+    const banner=$('mechanic-tip'),icon=$('mechanic-icon');
+    banner.classList.toggle('help',data.kind==='help');
+    banner.classList.toggle('hazard',data.kind==='hazard');
+    if(data.file){icon.src='./assets/gimmicks/'+data.file;icon.hidden=false;}else icon.hidden=true;
+    $('mechanic-text').textContent=data.message;
+    banner.hidden=false;tipUntil=game.worldTime+2.6;
+    tone(data.kind==='help'?'checkpoint':'wrong');
+  }
   if(type==='hint'){const choice=$('question-options').children[data.index];if(choice){choice.disabled=true;choice.hidden=true;}toast('힌트! 오답 보기 하나를 지웠어요.',1800);}
   if(type==='shield'){controls.reset();toast('안전 방패! 직전 발판으로 돌아왔어요.',2400);}
   if(type==='grip-start'){tone('checkpoint');toast(`그립 보정 발동! ${data.duration}초 동안 밀림이 줄고 발판 끝을 잡아요.`,2000);}
@@ -329,8 +339,8 @@ function gameEvent(type,data){
 function startGame(){
   const errors=validateCourse(active());if(errors.length){toast(errors[0]);return;}
   for(const d of document.querySelectorAll('dialog[open]'))d.close();controls.reset();
-  lastWrong=null;lastFinish=null;currentLayer=-1;tipUntil=0;tipQueue.length=0;$('mechanic-tip').hidden=true;
-  $('question-panel').hidden=$('recall-question').hidden=$('summit-ceremonies').hidden=true;renderer.touring=false;game=new TowerCore(cleanCourse(active()),db,gameEvent);displayCamera();game.start();
+  lastWrong=null;lastFinish=null;leaveRankSubmitted=false;currentLayer=-1;tipUntil=0;tipQueue.length=0;$('mechanic-tip').hidden=true;$('mechanic-tip').classList.remove('help','hazard');
+  $('question-panel').hidden=$('recall-question').hidden=$('summit-ceremonies').hidden=true;renderer.touring=false;game=new TowerCore(shared?cleanCourse(active()):prepareCourseForRun(active()),db,gameEvent);displayCamera();game.start();
   renderer.course=game.course;$('home-screen').hidden=true;$('site-header').hidden=true;$('game-hud').hidden=false;$('look-area').hidden=false;document.body.classList.add('playing');
   $('hud-title').textContent=game.course.title;$('hud-total').textContent=game.course.questions.length;$('checkpoint-btn').hidden=game.mode==='challenge';
   $('floor-track').replaceChildren();for(let i=0;i<game.course.questions.length;i++){const n=make('span','floor-tick');n.title=`${i+1}층`;$('floor-track').append(n);}
@@ -364,15 +374,64 @@ function updateHud(){
   emoteBtn.hidden=!showEmote;emoteBtn.classList.toggle('active',Boolean(game.emote));
   emoteBtn.querySelector('span').textContent=game.emote?'그만하기':'세리머니';
   $('jump-btn').disabled=game.status!=='playing';
+  const cpBtn=$('checkpoint-btn'),cpText=`${game.checkpoint+1}층 깃발로 돌아가기`;
+  if(cpBtn.title!==cpText){cpBtn.title=cpText;cpBtn.setAttribute('aria-label',cpText);}
   const eliminated=game.eliminated.get(game.floor);Array.from($('question-options').children).forEach((b,i)=>{b.hidden=eliminated===i;b.disabled=!game.canAnswer||b.hidden;});
 }
 function pauseGame(){if(game?.pause()){syncBgm();openDialog('pause-dialog');}}
 function resumeGame(){closeDialog('pause-dialog');game?.resume();syncBgm();renderer.last=renderer.next=0;$('look-area').focus({preventScroll:true});}
 $('pause-btn').onclick=pauseGame;$('resume-btn').onclick=resumeGame;$('pause-home-btn').onclick=()=>askLeave('home');$('pause-restart-btn').onclick=()=>askLeave('restart');
 function askLeave(action){
-  leaveAction=action;$('leave-title').textContent=action==='restart'?'1층부터 다시 시작할까요?':'처음 화면으로 돌아갈까요?';
-  $('confirm-leave').textContent=action==='restart'?'다시 시작':'처음 화면으로';openDialog('leave-dialog');
+  leaveAction=action;leaveRankSubmitted=false;
+  $('leave-title').textContent=action==='restart'?'1층부터 다시 시작할까요?':'처음 화면으로 돌아갈까요?';
+  $('confirm-leave').textContent=action==='restart'?'다시 시작':'처음 화면으로';
+  const diff=game&&game.mode==='challenge'?difficultyForCourse(game.course):null;
+  const form=$('leave-rank-form'),statusEl=$('leave-rank-status'),btn=$('leave-rank-submit');
+  if(diff&&game.status!=='won'){
+    form.hidden=false;
+    $('leave-rank-name').value=loadRankProfile().name;
+    $('leave-rank-summary').textContent=`${DIFFICULTY_META[diff].label} · 현재 ${game.floor+1}층 · ${formatRankTime(game.elapsed*1000)}`;
+    btn.disabled=false;btn.querySelector('span').textContent='현재 위치 랭킹 등록';
+    statusEl.classList.remove('err');statusEl.hidden=true;statusEl.textContent='';
+  }else form.hidden=true;
+  openDialog('leave-dialog');
 }
+$('leave-rank-form').onsubmit=async e=>{
+  e.preventDefault();
+  if(!game||game.mode!=='challenge'||leaveRankSubmitted)return;
+  const diff=difficultyForCourse(game.course);
+  if(!diff)return;
+  const name=sanitizeName($('leave-rank-name').value);
+  const btn=$('leave-rank-submit'),statusEl=$('leave-rank-status');
+  $('leave-rank-name').value=name;
+  if(!name){
+    statusEl.classList.add('err');statusEl.textContent='이름 또는 닉네임을 입력해 주세요.';statusEl.hidden=false;
+    $('leave-rank-name').focus();return;
+  }
+  saveRankProfile(name);
+  btn.disabled=true;btn.querySelector('span').textContent='등록 중...';
+  statusEl.classList.remove('err');statusEl.hidden=true;
+  try{
+    const reached=game.floor+1;
+    const created=await rankingClient.submit({
+      name,difficulty:diff,mode:'challenge',floors:reached,cleared:false,
+      elapsed:Math.max(1,game.elapsed),wrong:game.wrong,falls:game.falls,character:game.character
+    });
+    leaveRankSubmitted=true;lastSubmittedId=created.id;
+    btn.querySelector('span').textContent='현재 위치 등록 완료';
+    let placeMsg=`${reached}층 기록을 랭킹에 등록했어요!`;
+    try{
+      const all=await rankingClient.listAll();
+      const idx=all.findIndex(item=>item.id===created.id);
+      if(idx>=0)placeMsg=`${reached}층 기록을 랭킹에 등록했어요! 현재 전체 ${idx+1}위예요.`;
+    }catch{}
+    statusEl.textContent=placeMsg;statusEl.hidden=false;
+    toast(`${reached}층 기록을 랭킹에 등록했어요!`);
+  }catch(error){
+    btn.disabled=false;btn.querySelector('span').textContent='현재 위치 랭킹 등록';
+    statusEl.classList.add('err');statusEl.textContent=error?.message||'랭킹 등록에 실패했어요.';statusEl.hidden=false;
+  }
+};
 $('confirm-leave').onclick=()=>{closeDialog('leave-dialog');if(leaveAction==='restart')startGame();else goHome();};
 $('pause-dialog').addEventListener('cancel',e=>{e.preventDefault();resumeGame();});
 $('checkpoint-btn').onclick=()=>game?.respawn('flag');
@@ -400,44 +459,46 @@ function finishGame(stats){
   }else banner.hidden=true;
   $('result-course').textContent=game.course.title;$('result-time').textContent=formatTime(stats.elapsed);$('result-correct').textContent=`${stats.correct}/${stats.total}`;$('result-wrong').textContent=`${stats.wrong}번`;$('result-falls').textContent=`${stats.falls}번`;$('new-record').hidden=!isBest;$('result-best').textContent=`이 기기의 최고 기록 ${formatTime(isBest?stats.elapsed:prev??stats.elapsed)} · ${game.mode==='normal'?'일반':'도전자'}`;
   const difficulty=difficultyForCourse(game.course);
-  lastFinish={difficulty,mode:game.mode,elapsed:stats.elapsed,wrong:stats.wrong,falls:stats.falls,character:game.character,submitted:false};
+  lastFinish={difficulty,mode:game.mode,floors:game.stages.length,cleared:true,elapsed:stats.elapsed,wrong:stats.wrong,falls:stats.falls,character:game.character,submitted:false};
   const profile=loadRankProfile();
-  $('rank-class').value=profile.className;$('rank-name').value=profile.name;
+  $('rank-name').value=profile.name;
   const submitBtn=$('rank-submit-btn'),rankStatus=$('rank-status');
   rankStatus.classList.remove('err');
-  if(difficulty){
+  if(difficulty&&game.mode==='challenge'){
     $('rank-inputs').hidden=false;submitBtn.hidden=false;submitBtn.disabled=false;
     submitBtn.querySelector('span').textContent='랭킹 등록하기';
     rankStatus.hidden=true;rankStatus.textContent='';
   }else{
     $('rank-inputs').hidden=true;submitBtn.hidden=true;
-    rankStatus.textContent='이지·노말·하드 기본 코스에서 랭킹을 등록할 수 있어요.';rankStatus.hidden=false;
+    rankStatus.textContent=difficulty?'랭킹은 도전자 모드에서만 등록할 수 있어요.':'이지·노말·하드 기본 코스에서 랭킹을 등록할 수 있어요.';
+    rankStatus.hidden=false;
   }
   stopBgm();tone('finish');openDialog('result-dialog');
 }
 $('rank-form').onsubmit=async e=>{
   e.preventDefault();
-  if(!lastFinish||!lastFinish.difficulty||lastFinish.submitted)return;
-  const name=sanitizeName($('rank-name').value),className=sanitizeClassName($('rank-class').value);
+  if(!lastFinish||!lastFinish.difficulty||lastFinish.mode!=='challenge'||lastFinish.submitted)return;
+  const name=sanitizeName($('rank-name').value);
   const submitBtn=$('rank-submit-btn'),rankStatus=$('rank-status');
-  $('rank-name').value=name;$('rank-class').value=className;
+  $('rank-name').value=name;
   if(!name){
     rankStatus.classList.add('err');rankStatus.textContent='이름 또는 닉네임을 입력해 주세요.';rankStatus.hidden=false;
     $('rank-name').focus();return;
   }
-  saveRankProfile(name,className);
+  saveRankProfile(name);
   submitBtn.disabled=true;submitBtn.querySelector('span').textContent='등록 중...';
   rankStatus.classList.remove('err');rankStatus.hidden=true;
   try{
     const created=await rankingClient.submit({
-      name,className,difficulty:lastFinish.difficulty,mode:lastFinish.mode,
+      name,difficulty:lastFinish.difficulty,mode:'challenge',
+      floors:lastFinish.floors,cleared:true,
       elapsed:lastFinish.elapsed,wrong:lastFinish.wrong,falls:lastFinish.falls,character:lastFinish.character
     });
     lastFinish.submitted=true;lastSubmittedId=created.id;
     submitBtn.querySelector('span').textContent='랭킹 등록 완료';
     let placeMsg='랭킹에 등록했어요!';
     try{
-      const all=await rankingClient.list(lastFinish.difficulty);
+      const all=await rankingClient.listAll();
       const idx=all.findIndex(item=>item.id===created.id);
       if(idx>=0)placeMsg=`랭킹에 등록했어요! 현재 전체 ${idx+1}위예요.`;
     }catch{}
@@ -448,29 +509,11 @@ $('rank-form').onsubmit=async e=>{
     rankStatus.classList.add('err');rankStatus.textContent=error?.message||'랭킹 등록에 실패했어요.';rankStatus.hidden=false;
   }
 };
-function syncRankingTabs(){
-  document.querySelectorAll('[data-rank-diff]').forEach(b=>{
-    const on=b.dataset.rankDiff===rankingView.diff;
-    b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));
-  });
-  document.querySelectorAll('[data-rank-mode]').forEach(b=>{
-    const on=b.dataset.rankMode===rankingView.mode;
-    b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
-  });
-}
-function renderRankingClassFilter(){
-  const sel=$('ranking-class-filter'),classes=collectClassNames(rankingView.entries);
-  sel.replaceChildren();
-  const allOpt=make('option','','전체 반');allOpt.value='';sel.append(allOpt);
-  for(const cls of classes){const o=make('option','',cls);o.value=cls;sel.append(o);}
-  if(!classes.includes(rankingView.className))rankingView.className='';
-  sel.value=rankingView.className;sel.hidden=classes.length===0;
-}
 function renderRankingList(){
   const list=$('ranking-list'),stateEl=$('ranking-state');
   list.replaceChildren();
   if(rankingView.loading)return;
-  const rows=filterRankEntries(rankingView.entries,{mode:rankingView.mode,className:rankingView.className}).slice(0,50);
+  const rows=filterRankEntries(rankingView.entries,{mode:'challenge'}).slice(0,50);
   if(!rows.length){
     stateEl.textContent='아직 등록된 기록이 없어요. 첫 번째 1등에 도전해 보세요!';stateEl.hidden=false;return;
   }
@@ -480,48 +523,41 @@ function renderRankingList(){
     const badge=make('span','rank-badge'+(rank<=3?' top'+rank:''),String(rank));
     const main=make('div','rank-main'),nameLine=make('div','rank-name-line');
     const dot=make('span',`rank-dot dot-${entry.character}`);dot.title=explorers[entry.character]?.[0]||'탐험가';
+    const diffLabel=DIFFICULTY_META[entry.difficulty]?.label||'';
     nameLine.append(dot,make('span','rank-name',entry.name));
-    if(entry.className)nameLine.append(make('span','rank-class',entry.className));
+    if(diffLabel)nameLine.append(make('span',`rank-diff-tag diff-${entry.difficulty}`,diffLabel));
     main.append(nameLine);
     const right=make('div','rank-right');
-    right.append(make('span','rank-time',formatRankTime(entry.timeMs)));
-    const modeTag=entry.mode==='challenge'?'도전자 · ':'';
-    right.append(make('span','rank-meta',`${modeTag}오답 ${entry.wrong} · 추락 ${entry.falls}`));
+    const topStat=make('span','rank-time');
+    const floorTag=make('span','rank-floor'+(entry.cleared?'':' mid'),`${entry.floors}층 ${entry.cleared?'완주':'도달'}`);
+    topStat.append(floorTag,document.createTextNode(formatRankTime(entry.timeMs)));
+    right.append(topStat,make('span','rank-meta',`오답 ${entry.wrong} · 추락 ${entry.falls}`));
     li.append(badge,main,right);
     list.append(li);
   });
 }
-async function loadRanking(diff=rankingView.diff){
+async function loadRanking(){
   const reqId=++rankingView.reqId;
-  rankingView.diff=diff;rankingView.loading=true;
-  syncRankingTabs();
-  $('ranking-list').replaceChildren();$('ranking-class-filter').hidden=true;
+  rankingView.loading=true;
+  $('ranking-list').replaceChildren();
   $('ranking-state').textContent='랭킹을 불러오는 중...';$('ranking-state').hidden=false;
   try{
-    const entries=await rankingClient.list(diff);
+    const entries=await rankingClient.listAll();
     if(reqId!==rankingView.reqId)return;
     rankingView.entries=entries;rankingView.loading=false;
-    renderRankingClassFilter();renderRankingList();
+    renderRankingList();
   }catch(error){
     if(reqId!==rankingView.reqId)return;
     rankingView.entries=[];rankingView.loading=false;
     $('ranking-state').textContent=error?.message||'랭킹을 불러오지 못했어요.';$('ranking-state').hidden=false;
   }
 }
-function openRanking(diff=difficultyForCourse(active())||'easy'){
-  rankingView.diff=diff;rankingView.mode='all';rankingView.className='';
-  syncRankingTabs();openDialog('ranking-dialog');loadRanking(diff);
+function openRanking(){
+  openDialog('ranking-dialog');loadRanking();
 }
-$('ranking-btn').onclick=()=>openRanking(difficultyForCourse(active())||'easy');
-$('result-ranking-btn').onclick=()=>openRanking(lastFinish?.difficulty||difficultyForCourse(active())||'easy');
-$('ranking-refresh').onclick=()=>loadRanking(rankingView.diff);
-document.querySelectorAll('[data-rank-diff]').forEach(b=>b.onclick=()=>{
-  rankingView.className='';loadRanking(b.dataset.rankDiff);
-});
-document.querySelectorAll('[data-rank-mode]').forEach(b=>b.onclick=()=>{
-  rankingView.mode=b.dataset.rankMode;syncRankingTabs();renderRankingList();
-});
-$('ranking-class-filter').onchange=e=>{rankingView.className=e.target.value;renderRankingList();};
+$('ranking-btn').onclick=openRanking;
+$('result-ranking-btn').onclick=openRanking;
+$('ranking-refresh').onclick=loadRanking;
 function showSummitResult(){
   renderer.touring=false;game?.stopEmote();document.body.classList.remove('summit-walk');$('summit-result').hidden=true;$('summit-ceremonies').hidden=true;openDialog('result-dialog');
 }

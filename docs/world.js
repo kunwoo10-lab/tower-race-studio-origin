@@ -43,9 +43,11 @@ export const mechanicTips = {
   updraft:'상승 기류! 바람 기둥 속에서 점프하면 더 오래 떠요.',
   lowGravity:'저중력! 천천히 내려오니 공중에서 방향을 조절하세요.'
 };
-export function makeFloor(floor, interval=3, challenge=false, count=9) {
-  const base=floor*H, difficulty=floor/Math.max(1,count-1), band=Math.min(3,Math.floor(floor*4/count));
-  const local=floor-Math.ceil(band*count/4);
+export function makeFloor(floor, interval=3, challenge=false, count=9, hardBoost=0) {
+  const base=floor*H, difficulty=clamp(floor/Math.max(1,count-1)+hardBoost,0,1.12);
+  const bandFloor=hardBoost>0?Math.min(count-1,floor+2):floor;
+  const band=Math.min(3,Math.floor(bandFloor*4/count));
+  const local=Math.max(0,bandFloor-Math.ceil(band*count/4));
   const patternsHere=patterns[band];
   const pattern=patternsHere[local%patternsHere.length];
   const solids = [], pads = [], hazards = [], movers = [], exits = [];
@@ -60,7 +62,7 @@ export function makeFloor(floor, interval=3, challenge=false, count=9) {
   const start = box('start',-6,6,0,4.48,3.90,.65);
   pads.push(start);
   for (let i=0; i<path.length; i++) {
-    const k = clamp((floor+i/7)/Math.max(1,count-1),0,1);
+    const k = clamp((floor+i/7)/Math.max(1,count-1)+hardBoost,0,1.08);
     const kind=pattern[i], east=i>=3, sign=(floor+i)%2 ? 1 : -1;
     const offset=sign*k*[.55,1.03,.36,.93,.42][i];
     const along=sign*k*[.06,.27,.16,.23,.1][i];
@@ -74,8 +76,9 @@ export function makeFloor(floor, interval=3, challenge=false, count=9) {
     // Moving hazards leave a small waiting corner; the other jump surfaces are
     // four fifths of their original span in each direction.
     const scale=kind==='spinner'||kind==='piston'?.90:.86;
-    width=Math.max(1.88,width*scale);
-    depth=Math.max(1.88,depth*scale);
+    const minPad=hardBoost>0?1.72:1.88;
+    width=Math.max(minPad,width*scale);
+    depth=Math.max(minPad,depth*scale);
     const top=box(kind,x,z,.53*(i+1)+sign*.12*k,east?depth:width,east?width:depth,.53,{
       index:i+1, east, range:k, sequence:i, difficulty:k
     });

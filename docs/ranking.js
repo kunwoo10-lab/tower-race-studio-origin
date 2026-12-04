@@ -13,6 +13,12 @@ export const RANK_COLLECTIONS = {
   hard: 'rankings_hard'
 };
 
+export const FLOORS_BY_DIFFICULTY = {
+  easy: 7,
+  normal: 13,
+  hard: 20
+};
+
 export const DIFFICULTY_BY_COURSE_ID = {
   'allstar-easy-7': 'easy',
   'allstar-normal-13': 'normal',
@@ -54,6 +60,8 @@ export function encodeRankFields(entry) {
     className: {stringValue: String(entry.className || '')},
     difficulty: {stringValue: String(entry.difficulty)},
     mode: {stringValue: String(entry.mode)},
+    floors: {integerValue: String(Math.round(entry.floors))},
+    cleared: {booleanValue: Boolean(entry.cleared)},
     timeMs: {integerValue: String(Math.round(entry.timeMs))},
     wrong: {integerValue: String(Math.round(entry.wrong))},
     falls: {integerValue: String(Math.round(entry.falls))},
@@ -80,12 +88,17 @@ export function decodeRankDocument(doc) {
   const mode = f.mode?.stringValue === 'challenge' ? 'challenge' : 'normal';
   const docName = typeof doc.name === 'string' ? doc.name : '';
   const id = docName ? docName.split('/').pop() : '';
+  const defaultFloors = FLOORS_BY_DIFFICULTY[difficulty] || 1;
+  const floors = f.floors ? Math.max(1, readInt(f.floors, defaultFloors)) : defaultFloors;
+  const cleared = f.cleared !== undefined ? Boolean(f.cleared.booleanValue) : true;
   return {
     id,
     name,
     className: sanitizeClassName(f.className?.stringValue ?? ''),
     difficulty,
     mode,
+    floors,
+    cleared,
     timeMs,
     wrong: Math.max(0, readInt(f.wrong, 0)),
     falls: Math.max(0, readInt(f.falls, 0)),
@@ -96,6 +109,8 @@ export function decodeRankDocument(doc) {
 
 export function sortRankEntries(entries) {
   return [...entries].sort((a, b) =>
+    b.floors - a.floors ||
+    Number(Boolean(b.cleared)) - Number(Boolean(a.cleared)) ||
     a.timeMs - b.timeMs ||
     a.wrong - b.wrong ||
     a.falls - b.falls ||
@@ -148,24 +163,33 @@ export class RankingClient {
     return makeError(`HTTP_${status}`, '랭킹 서버 응답 오류가 발생했어요. 잠시 후 다시 시도해 주세요.');
   }
 
-  async submit({name, className = '', difficulty, mode = 'normal', elapsed, wrong = 0, falls = 0, character = 0}) {
+  async submit({name, difficulty, mode = 'challenge', floors, cleared = true, elapsed, wrong = 0, falls = 0, character = 0}) {
     if (!RANK_COLLECTIONS[difficulty]) {
       throw makeError('VALIDATION', '이지·노말·하드 기본 코스에서만 랭킹을 등록할 수 있어요.');
+    }
+    if (mode !== 'challenge') {
+      throw makeError('VALIDATION', '랭킹은 도전자 모드에서만 등록할 수 있어요.');
     }
     const cleanName = sanitizeName(name);
     if (!cleanName) {
       throw makeError('VALIDATION', '이름 또는 닉네임을 입력해 주세요.');
     }
-    const cleanClass = sanitizeClassName(className);
     const numElapsed = Number(elapsed);
     if (!Number.isFinite(numElapsed) || numElapsed <= 0) {
       throw makeError('VALIDATION', '올바른 완주 기록이 아니에요.');
     }
+    const maxFloors = FLOORS_BY_DIFFICULTY[difficulty];
+    const safeCleared = Boolean(cleared);
+    const safeFloors = safeCleared
+      ? maxFloors
+      : Math.max(1, Math.min(maxFloors, Math.round(Number(floors) || 1)));
     const entry = {
       name: cleanName,
-      className: cleanClass,
+      className: '',
       difficulty,
-      mode: mode === 'challenge' ? 'challenge' : 'normal',
+      mode: 'challenge',
+      floors: safeFloors,
+      cleared: safeCleared,
       timeMs: Math.max(1000, Math.min(3600000, Math.round(numElapsed * 1000))),
       wrong: Math.max(0, Math.min(500, Math.round(Number(wrong) || 0))),
       falls: Math.max(0, Math.min(500, Math.round(Number(falls) || 0))),
@@ -217,6 +241,13 @@ export class RankingClient {
     const data = await response.json();
     const docs = Array.isArray(data?.documents) ? data.documents : [];
     return sortRankEntries(docs.map(decodeRankDocument).filter(Boolean));
+  }
+
+  async listAll({pageSize = 200} = {}) {
+    const groups = await Promise.all(
+      Object.keys(RANK_COLLECTIONS).map(diff => this.list(diff, {pageSize}))
+    );
+    return sortRankEntries(groups.flat().filter(entry => entry.mode === 'challenge'));
   }
 }
 

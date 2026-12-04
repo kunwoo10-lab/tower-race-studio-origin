@@ -262,7 +262,8 @@ export class TowerScene{
        this.version===version&&this.score===score&&time<this.nextChange)return;
     Object.assign(this,{game,total,floor:f,interval,character,version,score,nextChange:Infinity});
     const floors=home?Array.from({length:Math.min(total,9)},(_,i)=>i):nearFloors(f,total);
-    this.stages=floors.map(i=>game?game.stages[i]:makeFloor(i,interval,false,total));
+    const hardBoost=course?.id==='allstar-hard-20'?.14:0;
+    this.stages=floors.map(i=>game?game.stages[i]:makeFloor(i,interval,false,total,hardBoost));
     this.fixed.reset();
     const open=game?.solved||homeOpen;
     for(const st of this.stages){

@@ -96,9 +96,12 @@ function appendBoxBillboard(b, st, t, solved, out, state) {
       const wx = b.east ? b.x : b.x + poleOffset;
       const wz = b.east ? b.z + poleOffset : b.z;
       const bob = Math.sin(t * 2.5 + f) * 0.07;
+      const inhale = h.warning && !h.active;
+      const jitter = inhale ? Math.sin(t * 28) * 0.06 : 0;
+      const size = h.active ? 0.96 : inhale ? 0.90 + 0.05 * Math.sin(t * 18) : 0.84;
       out.push({
         file: 'wind_kirby.png',
-        x: wx, y: b.y + 1.34 + bob, z: wz, size: h.active ? 0.96 : 0.84, floor: f, host: b
+        x: wx + jitter, y: b.y + 1.34 + bob, z: wz, size, floor: f, host: b
       });
       break;
     }

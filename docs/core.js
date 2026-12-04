@@ -13,8 +13,9 @@ export class TowerCore {
     this.course=course;this.mode=mode;this.event=event;
     this.character=character;this.hintStock=1;this.eliminated=new Map();
     this.doubleJumpReadyAt=0;this.gripUntil=0;this.gripReadyAt=0;this.shieldReadyAt=0;this.speedUntil=0;this.seenTips=new Set();
-    const n=course.questions.length;
-    this.stages=Array.from({length:n},(_,f)=>makeFloor(f,course.checkpointEvery,mode==='challenge',n));
+    this.doraemonUsed=new Set();this.doorUsed=new Set();
+    const n=course.questions.length,hardBoost=course?.id==='allstar-hard-20'?.14:0;
+    this.stages=Array.from({length:n},(_,f)=>makeFloor(f,course.checkpointEvery,mode==='challenge',n,hardBoost));
     this.solved=new Set();this.visited=new Set();
     this.checkpoint=this.wrong=this.falls=this.elapsed=this.worldTime=this.accumulator=0;
     this.sceneVersion=0;this.hazardSample={};this.contacts=[];this.windowLow=this.windowHigh=-1;
@@ -39,6 +40,8 @@ export class TowerCore {
     this.previous={x:b.x,y:b.y,z:b.z};this.buffer=0;this.edge=COYOTE;this.kickX=this.kickZ=0;
     if(this.gripUntil>this.worldTime)this.gripReadyAt=this.worldTime+GRIP_COOLDOWN;
     this.airCharge=true;this.gripUntil=0;this.lastSafe=b;this.priorSafe=b;this.departure=b;this.speedUntil=0;this.shieldAnchor=null;
+    this.speedMult=1.30;this.floatUntil=0;this.jumpBoostUntil=0;this.jumpBoostMult=1;this.glideUntil=0;
+    this.dizzyUntil=0;this.rotorTime=0;this.rotorWarned=false;this.kirbyCueAt=-Infinity;
     this.hitAfter=0;this.leaveHeight=b.y;this.questionVisible=false;this.emote=null;
     this.windowLow=this.windowHigh=-1;this.refreshContacts(b.y,b.y+BODY);
   }
@@ -215,6 +218,9 @@ export class TowerCore {
     if(this.seenTips.has(key))return;
     this.seenTips.add(key);this.event('mechanic-tip',{kind:key});
   }
+  gimmickEffect(character,kind,file,message){
+    this.event('gimmick-effect',{character,kind,file,message});
+  }
   leaveSupport(grace){
     const p=this.player;
     this.stopEmote();
@@ -222,7 +228,7 @@ export class TowerCore {
     this.leaveHeight=p.y;p.grounded=false;p.support=null;this.edge=grace;
   }
   beginJump(){
-    this.leaveSupport(0);this.player.vy=JUMP;this.buffer=0;
+    this.leaveSupport(0);this.player.vy=JUMP*(this.worldTime<this.jumpBoostUntil?this.jumpBoostMult:1);this.buffer=0;
     this.jumpedAt=this.worldTime;
     this.event('jump');
   }
@@ -275,17 +281,45 @@ export class TowerCore {
     if(b.next)this.tip(b.next.kind);
     if(st.band===0&&b.index===1)this.tip('jumpBoost');
     if(b.kind)this.tip(b.kind);
-    if(b.kind==='speedBoost'){this.speedUntil=this.worldTime+3;this.tip(b.kind);}
-    if(b.kind==='jumpBoost'){this.tip(b.kind);this.leaveSupport(0);p.vy=JUMP*1.28;this.jumpedAt=this.worldTime;this.buffer=0;this.event('jump');return;}
+    if(b.kind==='speedBoost'){
+      if(Math.abs(b.floor)%2===0){
+        this.speedUntil=this.worldTime+3.5;this.speedMult=1.32;this.floatUntil=this.worldTime+3.5;
+        this.gimmickEffect('nyancat','help','speed_nyancat.png','냥캣의 무지개 대시! 3.5초 동안 쌩쌩 달려요!');
+      }else{
+        this.speedUntil=this.worldTime+3.0;this.speedMult=1.38;this.jumpBoostUntil=this.worldTime+3.0;this.jumpBoostMult=1.06;
+        this.gimmickEffect('pikachu','help','speed_pikachu.png','피카츄의 백만볼트! 번개처럼 빠르고 높게 뛰어요!');
+      }
+      this.tip(b.kind);
+    }
+    if(b.kind==='jumpBoost'){
+      this.tip(b.kind);
+      this.gimmickEffect('popcat','help','jump_popcat.png','팝! 팝캣이 높게 튕겨 줬어요!');
+      this.leaveSupport(0);p.vy=JUMP*1.28;this.jumpedAt=this.worldTime;this.buffer=0;this.event('jump');return;
+    }
     if(b.kind==='switch'&&b.bridge){b.bridge.until=this.worldTime+7;b.activated=true;this.sceneVersion++;this.tip('switch');}
-    if(b===st.start&&st.flag&&this.floor<=this.solved.size&&this.floor>this.checkpoint){
-      this.checkpoint=this.floor;this.event('checkpoint',{floor:this.floor});
+    if(b===st.start&&st.flag&&st.floor>0&&this.solved.size>=st.floor&&!this.doraemonUsed.has(st.floor)){
+      this.doraemonUsed.add(st.floor);this.doubleJumpReadyAt=0;this.gripReadyAt=0;
+      this.gimmickEffect('doraemon','help','portal_doraemon.png','도라에몽의 응원! 탐험가 스킬이 바로 충전됐어요!');
+    }
+    if(b===st.exits[0]&&this.solved.has(st.floor)&&!this.doorUsed.has(st.floor)){
+      this.doorUsed.add(st.floor);
+      const speedWasActive=this.worldTime<this.speedUntil;
+      this.speedUntil=Math.max(this.speedUntil,this.worldTime+2.5);
+      this.speedMult=speedWasActive?Math.max(this.speedMult,1.15):1.15;
+      this.jumpBoostUntil=Math.max(this.jumpBoostUntil,this.worldTime+2.5);
+      this.jumpBoostMult=Math.max(this.jumpBoostMult,1.04);
+      this.gimmickEffect('door','help','portal_anywhere_door.png','어디로든 문 통과! 다음 층까지 순풍이 도와줘요!');
+    }
+    if(this.mode!=='challenge'&&this.floor<=this.solved.size){
+      for(let f=this.floor;f>this.checkpoint;f--){
+        if(this.stages[f].flag){this.checkpoint=f;this.event('checkpoint',{floor:f});break;}
+      }
     }
     if(b.kind==='summit'&&this.solved.size===this.stages.length){
       this.status='won';this.event('finish',this.stats());return;
     }
     if((b.kind==='crumble'||b.kind==='fade')&&(!Number.isFinite(b.hiddenAt)||this.worldTime>=b.backAt)){
-      this.sceneVersion++;b.hiddenAt=this.worldTime+(b.kind==='fade'?1:.98-.22*b.range);b.backAt=b.hiddenAt+(b.kind==='fade'?3:2.6);
+      this.sceneVersion++;b.creeperBurst=false;b.hiddenAt=this.worldTime+(b.kind==='fade'?1:.98-.22*b.range);b.backAt=b.hiddenAt+(b.kind==='fade'?3:2.6);
     }
     if(this.floor!==this.solved.size)return;
     if(b===st.plaza){
@@ -316,8 +350,8 @@ export class TowerCore {
       }
       if(Math.abs(p[other]-b[other])>=b[oh]+R-EPS)continue;
       const lo=b[key]-b[h]-R,hi=b[key]+b[h]+R;
-      if(delta>0&&from<=lo+EPS&&next>lo)next=Math.min(next,lo);
-      else if(delta<0&&from>=hi-EPS&&next<hi)next=Math.max(next,hi);
+      if(delta>0&&from<=b[key]&&next>lo)next=Math.min(next,lo);
+      else if(delta<0&&from>=b[key]&&next<hi)next=Math.max(next,hi);
     }
     p[key]=next;
     if(Math.abs(next-from-delta)>EPS){
@@ -326,12 +360,17 @@ export class TowerCore {
   }
   vertical(dt){
     const p=this.player,from=this.previous,end=this.sweepEnd;
-    p.vy=Math.max(-47,p.vy-(this.spaceGravity?GRAVITY*.66:GRAVITY)*dt);
+    const gScale=(this.spaceGravity?.66:1)*(this.worldTime<this.floatUntil?.90:1);
+    p.vy=Math.max(-47,p.vy-GRAVITY*gScale*dt);
+    if(this.worldTime<this.glideUntil&&p.vy<-6.2)p.vy=-6.2;
     end.x=p.x;end.y=p.y+p.vy*dt;end.z=p.z;
+    const footR=this.gripActive?R*.82+.15:R*.82;
     let earliest=Infinity,landing=null,ceiling=end.y;
     for(const b of this.contacts){
       if(!solidAt(b,this.worldTime,this.solved))continue;
-      const a=topContact(b,from,end,this.gripActive?R*.82+.15:R*.82);
+      let a=topContact(b,from,end,footR);
+      const rise=Math.max(0,b.y-b.prevY);
+      if(a===Infinity&&p.vy<=(b.y-b.prevY)/dt+.05&&end.y<=b.y+EPS&&from.y>=b.prevY-Math.max(.02,rise+.005)&&onBox(b,p.x,p.z,footR))a=0;
       if(a<earliest){earliest=a;landing=b;}
       const previousBottom=b.prevY-b.height,bottom=b.y-b.height;
       if(end.y+BODY>=bottom&&from.y+BODY<=previousBottom+EPS&&end.y>from.y&&onBox(b,p.x,p.z))
@@ -358,15 +397,30 @@ export class TowerCore {
       const x=p.x-b.x,z=p.z-b.z,y=p.y-b.y;
       if(y<-.50||y>3||Math.abs(x)>5.2||Math.abs(z)>5.2)continue;
       if(b.kind==='updraft'){
-        if(!p.grounded&&Math.abs(x)<b.hx+.48&&Math.abs(z)<b.hz+.48&&y<2.8)p.vy=Math.min(9,p.vy+(p.vy>0?11:8.5)*dt);
+        if(!p.grounded&&Math.abs(x)<b.hx+.48&&Math.abs(z)<b.hz+.48&&y<2.8){
+          p.vy=Math.min(9,p.vy+(p.vy>0?11:8.5)*dt);
+          if(this.worldTime>=this.glideUntil-.5){
+            this.gimmickEffect('takecopter','help','updraft_takecopter.png','대나무 헬리콥터 작동! 4초 동안 천천히 날아 내려가요!');
+          }
+          this.glideUntil=this.worldTime+4.0;
+        }
         continue;
       }
       const h=hazardState(b,this.worldTime,this.hazardSample);
       const side=b.east?z:x,along=b.east?x:-z;
       if(b.kind==='wind'){
         if(Math.abs(side)<2.85&&Math.abs(along)<3.15){
-          const push=h.force*dt*(p.grounded?.47:1);
-          if(b.east)this.kickZ+=push;else this.kickX+=push;
+          if(h.active){
+            const push=h.force*dt*(p.grounded?.47:1);
+            if(b.east)this.kickZ+=push;else this.kickX+=push;
+          }else if(h.warning){
+            const pull=-h.side*(3.0+1.4*b.difficulty)*dt*(p.grounded?.55:.85);
+            if(b.east)this.kickZ+=pull;else this.kickX+=pull;
+            if(this.worldTime>=this.kirbyCueAt){
+              this.kirbyCueAt=this.worldTime+3.2;
+              this.gimmickEffect('kirby','hazard','wind_kirby.png','커비가 숨을 크게 들이마셔요! 빨려 들어가지 않게 조심!');
+            }
+          }
         }
         continue;
       }
@@ -389,7 +443,12 @@ export class TowerCore {
         nx=b.east?0:h.side;nz=b.east?h.side:0;impact=b.kind==='bird'?8.0:b.kind==='piston'?6.3*(this.gripActive?.4:1):8.6;
       }
       this.kickX=nx*impact;this.kickZ=nz*impact;
-      this.hitAfter=this.worldTime+.76;this.event('hit',{kind:b.kind});
+      this.hitAfter=this.worldTime+.76;
+      if(b.kind==='piston'||b.kind==='ram'){
+        this.dizzyUntil=this.worldTime+1.8;
+        this.gimmickEffect('shinchan','hazard','ram_shinchan.png','부리부리~ 짱구와 부딪혀 잠깐 어지러워요!');
+      }
+      this.event('hit',{kind:b.kind});
     }
   }
   step(dt,input){
@@ -404,8 +463,32 @@ export class TowerCore {
       else if(b.kind==='rotor'){
         const a=b.angle-b.prevAngle,c=Math.cos(a),s=Math.sin(a),x=p.x-b.x,z=p.z-b.z;
         this.axis('x',x*c-z*s-x);this.axis('z',x*s+z*c-z);
+        this.rotorTime+=dt;
+        if(this.rotorTime>1.6){
+          const d=Math.hypot(p.x-b.x,p.z-b.z);
+          const nx=d>.05?(p.x-b.x)/d:1,nz=d>.05?(p.z-b.z)/d:0;
+          this.kickX+=nx*2.4*dt;this.kickZ+=nz*2.4*dt;
+          if(!this.rotorWarned){
+            this.rotorWarned=true;
+            this.gimmickEffect('maxwell','hazard','rotor_maxwell.png','맥스웰과 너무 오래 돌았어요! 어지럽기 전에 점프하세요!');
+          }
+        }
       }else if(b.kind==='moving'||b.kind==='lift'){
         this.axis('x',b.x-b.prevX);this.axis('z',b.z-b.prevZ);p.y=b.y;
+      }
+    }
+    if(!p.grounded||p.support?.kind!=='rotor'){this.rotorTime=0;this.rotorWarned=false;}
+    for(let f=this.windowLow;f<=this.windowHigh;f++)for(const pad of this.stages[f].pads){
+      if(pad.kind!=='fade'&&pad.kind!=='crumble')continue;
+      if(this.worldTime>=pad.backAt){pad.creeperBurst=false;continue;}
+      if(Number.isFinite(pad.hiddenAt)&&this.worldTime>=pad.hiddenAt&&this.worldTime<pad.backAt&&!pad.creeperBurst){
+        pad.creeperBurst=true;
+        const dx=p.x-pad.x,dz=p.z-pad.z,d=Math.hypot(dx,dz);
+        if(d<2.4&&Math.abs(p.y-pad.y)<1.8){
+          const nx=d>.05?dx/d:0,nz=d>.05?dz/d:1;
+          this.kickX+=nx*3.8;this.kickZ+=nz*3.8;
+          this.gimmickEffect('creeper','hazard','crumble_creeper.png','치이익— 펑! 크리퍼가 터졌어요! 1초 안에 뛰어야 해요!');
+        }
       }
     }
     if(this.buffer>0&&(p.grounded||this.edge>0))this.beginJump();
@@ -416,7 +499,9 @@ export class TowerCore {
       if(Math.abs(forward)>.05||Math.abs(side)>.05||!p.grounded||!canPlayEmoteAt(this)||this.questionVisible)this.stopEmote();
       else this.tickEmote(dt);
     }
-    const k=SPEED*(this.worldTime<this.speedUntil?1.30:1)/Math.max(1,Math.hypot(forward,side));
+    const boost=this.worldTime<this.speedUntil?this.speedMult:1;
+    const dizzy=this.worldTime<this.dizzyUntil?.75:1;
+    const k=SPEED*boost*dizzy/Math.max(1,Math.hypot(forward,side));
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),ice=p.support?.kind==='ice';
     const ordinary=p.grounded?45:26,slip=forward||side?8.6:4;
     const acceleration=ice?(this.gripActive?slip/.4:slip):ordinary;

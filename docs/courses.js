@@ -23,8 +23,463 @@ export const DIFFICULTY_META = {
   normal: { id: 'allstar-normal-13', label: '노말', tag: '노말 난이도', floors: 13 },
   hard: { id: 'allstar-hard-20', label: '하드', tag: '하드 난이도', floors: 20 }
 };
-export const BUILT_IN_COURSES = [
+const HARD_LOW = [
   {
+    id: 'allstar-q21', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['나나핑', '솔찌핑', '꾸래핑'], answer: 2,
+    explanation: '꾸래핑은 3기(알쏭달쏭) 열쇠 로열 티니핑 중 하나로, 늘 웃는 얼굴로 양보를 잘하고 평화를 좋아해요.',
+    image: './assets/characters/q21.png'
+  },
+  {
+    id: 'allstar-q22', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['엘 프리모', '로사', '불'], answer: 1,
+    explanation: '로사는 원거리 공격은 없지만 덤불(부쉬)을 잘 활용하고 특수 공격 보호막으로 근접전에서 버티는 힘이 강한 탱커예요.',
+    image: './assets/characters/q22.png'
+  },
+  {
+    id: 'allstar-q23', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['시사', '카니', '하치와레'], answer: 0,
+    explanation: '시사는 라멘 가게 "로우"에서 일하며 라멘 갑옷 씨를 스승님으로 따르고, 오키나와 음식과 문화에 밝은 캐릭터예요.',
+    image: './assets/characters/q23.png'
+  },
+  {
+    id: 'allstar-q24', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['포실핑', '말랑핑', '샤샤핑'], answer: 2,
+    explanation: '샤샤핑은 4기(새콤달콤) 디저트 로열 티니핑 중 하나로, 언제 어디서나 밝고 긍정적인 "긍정의 티니핑"이에요.',
+    image: './assets/characters/q24.png'
+  },
+  {
+    id: 'allstar-q25', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['게일', '루', '앰버'], answer: 1,
+    explanation: '루는 특수 공격으로 적들이 미끄러져 방향을 바꾸기 어렵게 만드는 빙판 지역을 까는 컨트롤러 브롤러예요.',
+    image: './assets/characters/q25.png'
+  },
+  {
+    id: 'allstar-q29', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['포실핑', '샤샤핑', '말랑핑'], answer: 0,
+    explanation: '포실핑은 4기(새콤달콤) 디저트 로열 티니핑 중 하나로, 다정하고 상냥한 성격을 지닌 "순수의 티니핑"이에요.',
+    image: './assets/characters/q29.png'
+  },
+  {
+    id: 'hard-low-01', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '티니핑 시리즈의 대표 캐릭터 "하츄핑"이 상징하는 마음은 무엇인가요?',
+    options: ['사랑', '용기', '질서'], answer: 0,
+    explanation: '하츄핑은 "사랑의 티니핑"으로, 로미 공주와 함께 전 시즌에 걸쳐 활약해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-02', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '주인공 치이카와가 토벌할 때 들고 다니는 무기 "사스마타"의 색깔은 무엇인가요?',
+    options: ['파란색', '분홍색', '노란색'], answer: 1,
+    explanation: '치이카와는 분홍색 사스마타를, 하치와레는 파란색 사스마타를 주로 사용해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-03', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '치이카와에 나오는 노란 토끼 "우사기"가 자주 내는 소리는 무엇인가요?',
+    options: ['야하·우라', '바롬·바롬', '메롱·메롱'], answer: 0,
+    explanation: '우사기는 "우라!", "야하!" 같은 기합 소리를 지르며 거침없이 행동해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-04', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '브롤스타즈의 전설 브롤러 "레온"이 특수 공격을 쓰면 어떤 능력이 발동하나요?',
+    options: ['얼음 벽 생성', '거대 곰 소환', '일정 시간 투명 은신'], answer: 2,
+    explanation: '레온은 특수 공격을 사용하면 일정 시간 동안 모습 이 투명해져 몰래 적에게 다가갈 수 있어요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-05', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '브롤스타즈에서 대사가 전혀 없는 선인장 모습의 전설 브롤러는 누구인가요?',
+    options: ['크로우', '스파이크', '샌디'], answer: 1,
+    explanation: '스파이크는 터질 때 가시가 사방으로 퍼지는 선인장 수류탄을 던지는 브롤러예요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-06', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '브롤스타즈의 발명가 브롤러 "제시"가 설치하는 자동 공격 터렛의 이름은?',
+    options: ['스크래피', '짐꾼', '브루스'], answer: 0,
+    explanation: '제시는 특수 공격으로 귀여운 강아지 모양 터렛 "스크래피"를 설치해 적을 공격해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-07', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '치이카와 삼인방 중 말로 또박또박 대화하는 파란 귀 "하치와레"가 사는 집은?',
+    options: ['초콜릿 성', '동굴 집', '구름 위 텐트'], answer: 1,
+    explanation: '하치와레는 소박한 동굴 집에서 살지만 언제나 긍정적이고 다정하게 친구들을 챙겨요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-08', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '1기 로열 티니핑 중 규칙과 질서를 중요하게 여기는 "바로핑"의 말버릇은?',
+    options: ['츄~', '차차!', '바롬!'], answer: 2,
+    explanation: '"올바름의 티니핑"인 바로핑은 말끝마다 "바롬!"을 붙이는 것이 특징이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-09', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '마인크래프트의 초록색 몬스터 "크리퍼"가 보면 무서워서 도망가는 동물은?',
+    options: ['고양이', '양', '돼지'], answer: 0,
+    explanation: '크리퍼는 고양이와 오셀롯을 무서워해서 가까이 가지 못하고 도망가요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-10', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '포켓몬스터의 인기 전기 포켓몬 "피카츄"에게 천둥의돌을 쓰면 무엇으로 진화하나요?',
+    options: ['이브이', '라이츄', '잠만보'], answer: 1,
+    explanation: '피카츄는 천둥의돌을 사용하면 더 크고 강한 전기 포켓몬 "라이츄"로 진화해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-11', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '파란 고양이 로봇 "도라에몽"이 세상에서 가장 좋아하는 간식은 무엇인가요?',
+    options: ['팥빵(도라야키)', '감자튀김', '초코케이크'], answer: 0,
+    explanation: '도라에몽은 팥소가 가득한 단팥빵 "도라야키"를 보면 눈이 번쩍 뜨일 만큼 좋아해요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-12', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '만화 "짱구는 못말려"에서 짱구네 가족이 키우는 솜사탕 같은 하얀 강아지 이름은?',
+    options: ['흰둥이', '바둑이', '별이'], answer: 0,
+    explanation: '흰둥이는 짱구보다 더 눈치가 빠르고 똑똑할 때도 많은 충성스러운 반려견이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-13', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '분홍색 동그라미 히어로 "커비"가 적과 싸울 때 주로 쓰는 대표 능력은?',
+    options: ['땅 밑으로 잠수하기', '빨아들여 능력 복사하기', '시간 멈추기'], answer: 1,
+    explanation: '커비는 적이나 물건을 크게 빨아들인 뒤 삼켜서 그 능력을 그대로 "카피"할 수 있어요.',
+    image: ''
+  },
+  {
+    id: 'hard-low-14', tier: '하', category: '하 난이도 · 캐릭터 기초',
+    prompt: '도라에몽이 비밀도구로 꺼내 주는, 원하는 곳 어디로든 문을 열면 갈 수 있는 문 이름은?',
+    options: ['비밀의 창문', '어디로든 문', '무지개 문'], answer: 1,
+    explanation: '이 게임의 초록 출구 발판에서도 볼 수 있는 "어디로든 문"은 가고 싶은 곳을 말하면 바로 이어 줘요.',
+    image: ''
+  }
+];
+
+const HARD_MID = [
+  {
+    id: 'allstar-q26', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['카니(헌책방)', '시사', '치이카와'], answer: 0,
+    explanation: '카니(헌책방)는 "古本(헌책)" 표지판을 걸고 제초 검정 교재·만화책·레시피집 등을 팔며 모몽가와 자주 어울려요.',
+    image: './assets/characters/q26.png'
+  },
+  {
+    id: 'allstar-q27', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['솔찌핑', '꾸래핑', '나나핑'], answer: 2,
+    explanation: '나나핑은 3기(알쏭달쏭) 로열 티니핑 중 하나로, 열정과 자신감이 넘치지만 체력이 부족해 가끔 허당 같은 모습을 보여요.',
+    image: './assets/characters/q27.png'
+  },
+  {
+    id: 'allstar-q28', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['페니', '미스터 P', '니타'], answer: 1,
+    explanation: '미스터 P는 벽을 넘어 튕기는 여행 가방을 던지고, 특수 공격으로 "짐꾼"을 소환하는 포탑을 설치해요.',
+    image: './assets/characters/q28.png'
+  },
+  {
+    id: 'allstar-q30', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['릴리', '오티스', '코델리우스'], answer: 2,
+    explanation: '코델리우스는 "안돼! 내 버섯들 손 대지 마!"라는 대사를 하며, 특수 공격으로 적 한 명을 1대1 그림자 영역으로 끌고 가요.',
+    image: './assets/characters/q30.png'
+  },
+  {
+    id: 'allstar-q31', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['라멘 갑옷 씨', '포셰트 갑옷 씨', '대장 갑옷 씨'], answer: 1,
+    explanation: '포셰트 갑옷 씨는 치이카와 일행을 위해 잠옷이나 포셰트 같은 귀여운 소품을 직접 만들어 주며 친하게 지내요.',
+    image: './assets/characters/q31.png'
+  },
+  {
+    id: 'allstar-q32', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['빛나핑', '샤샤핑', '행운핑'], answer: 0,
+    explanation: '빛나핑은 5기(슈팅스타) 스타 로열 티니핑 중 하나로, 상냥하고 감성적인 성격을 지닌 "치유의 티니핑"이에요.',
+    image: './assets/characters/q32.png'
+  },
+  {
+    id: 'allstar-q34', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['포셰트 갑옷 씨', '라멘 갑옷 씨', '노동 갑옷 씨'], answer: 1,
+    explanation: '라멘 갑옷 씨는 라멘 가게 "로우"를 운영하며, 시사가 존경해 같은 색 갑옷을 사서 입을 정도로 따르는 갑옷 아저씨예요.',
+    image: './assets/characters/q34.png'
+  },
+  {
+    id: 'hard-mid-01', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '브롤러 "에드거"가 가진 특수 공격의 가장 큰 특징은 무엇인가요?',
+    options: ['시간이 지나면 자동 충전 후 벽 너머 도약', '적의 탄환을 반사하는 방패 소환', '지도 반대편으로 즉시 순간이동'], answer: 0,
+    explanation: '에드거는 가만히 있어도 특수 공격 게이지가 자동으로 차올라, 벽을 뛰어넘어 근접 기습을 할 수 있어요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-02', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '까마귀 어쌔신 브롤러 "크로우"의 단검 공격에 맞은 적에게 생기는 효과는?',
+    options: ['이동 속도 2배 증가', '독으로 인한 지속 피해', '공격력 2배 상승'], answer: 1,
+    explanation: '크로우는 독이 묻은 단검을 부채꼴로 던져 적이 숨더라도 독 피해를 계속 입게 만들어요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-03', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '로봇 브롤러 "리코"가 발사하는 탄환이 벽에 부딪히면 어떻게 되나요?',
+    options: ['벽에 튕겨 사거리가 늘어난 채 날아감', '그 자리에서 바로 폭발함', '벽을 뚫고 그대로 직진함'], answer: 0,
+    explanation: '리코의 탄환은 벽에 맞으면 튕겨 나가 좁은 골목이나 벽 뒤의 적을 맞힐 때 매우 강해요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-04', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '삽을 든 브롤러 "모티스"는 일반 공격 버튼을 누르면 어떻게 움직이나요?',
+    options: ['뒤로 덤블링하며 물러남', '앞으로 짧게 돌진하며 공격함', '제자리에서 공중으로 점프함'], answer: 1,
+    explanation: '모티스는 일반 공격 자체가 앞으로 빠르게 대시하는 동작이라 기동력이 매우 좋아요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-05', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '투척 브롤러 "틱"이 특수 공격을 쓰면 무엇이 날아가서 폭발하나요?',
+    options: ['거대한 지뢰 10개', '화염 방사 불꽃', '분리된 자신의 머리'], answer: 2,
+    explanation: '틱은 자신의 머리를 떼어내 적을 향해 빠르게 돌진시켜 크게 폭발시키는 특수 공격을 써요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-06', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '1기 로열 티니핑 중 로미와 "프린세스 클로버"로 변신하는 차차핑의 상징은?',
+    options: ['희망의 티니핑', '비밀의 티니핑', '눈물의 티니핑'], answer: 0,
+    explanation: '차차핑은 온화하고 긍정적인 성격을 가진 "희망의 티니핑"이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-07', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '1기 로열 티니핑 중 로미와 "프린세스 스타"로 변신하는 아자핑의 상징은?',
+    options: ['평화의 티니핑', '용기의 티니핑', '꿈의 티니핑'], answer: 1,
+    explanation: '아자핑은 열정적이고 씩씩한 성격의 "용기의 티니핑"이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-08', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '1기 로열 티니핑 중 노래를 좋아하는 "라라핑"은 어떤 티니핑인가요?',
+    options: ['수줍음의 티니핑', '정직의 티니핑', '즐거움의 티니핑'], answer: 2,
+    explanation: '라라핑은 로미와 "프린세스 멜로디"로 변신하는 "즐거움의 티니핑"이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-09', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '치이카와 세계관에서 오른쪽 눈에 십자 흉터가 있는 해달 "랏코"의 실력은?',
+    options: ['토벌 랭킹 1위 강자', '빵집 배달부', '마법 학교 초보자'], answer: 0,
+    explanation: '랏코는 망토와 롱소드를 지닌 토벌 랭킹 1위 실력자로, 치이카와와 하치와레의 동경의 대상이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-10', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '치이카와에서 시사가 라멘 갑옷 씨를 도와 열심히 일하는 라멘 가게 이름은?',
+    options: ['무챠', '로우', '요로이'], answer: 1,
+    explanation: '시사는 어려운 아르바이트 자격증까지 따서 라멘 가게 "로우"에서 멋지게 일하고 있어요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-11', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '치이카와의 밤만쥬 캐릭터 "쿠리만쥬"가 다른 친구들과 달리 태연하게 들어간 곳은?',
+    options: ['차가운 얼음물 냉탕', '무서운 롤러코스터', '높은 번지점프대'], answer: 0,
+    explanation: '쿠리만쥬는 다른 캐릭터들이 너무 차가워서 못 버티는 냉탕에도 느긋하게 들어가 쉬는 어른스러운 캐릭터예요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-12', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '포켓몬스터에서 피카츄로 진화하기 바로 전 단계의 아기 포켓몬 이름은?',
+    options: ['파치리스', '데덴네', '피츄'], answer: 2,
+    explanation: '피츄가 트레이너와 친밀도가 높아져 진화하면 피카츄가 되고, 천둥의돌을 쓰면 라이츄가 돼요.',
+    image: ''
+  },
+  {
+    id: 'hard-mid-13', tier: '중', category: '중 난이도 · 실력 도전',
+    prompt: '마인크래프트의 보라색 눈 몬스터 "엔더맨"이 닿으면 바로 피해를 입고 순간이동하는 것은?',
+    options: ['물(비 포함)', '나무 블록', '석탄 횃불'], answer: 0,
+    explanation: '엔더맨은 물을 매우 싫어해서 물이나 빗방울에 닿으면 피해를 입고 급히 다른 곳으로 도망쳐요.',
+    image: ''
+  }
+];
+
+const HARD_HIGH = [
+  {
+    id: 'allstar-q33', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['맥스', '바이런', '그레이'], answer: 2,
+    explanation: '그레이는 대사 없이 효과음만으로 소통하며, 특수 공격으로 포탈을 열어 팀원과 함께 벽을 뚫고 이동할 수 있어요.',
+    image: './assets/characters/q33.png'
+  },
+  {
+    id: 'allstar-q35', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['행운핑', '새콤핑', '오로라핑'], answer: 0,
+    explanation: '행운핑은 3기(알쏭달쏭)에 등장하며, 로열 티니핑보다 더 강력한 마법의 힘을 지닌 최초의 레전드 티니핑이에요.',
+    image: './assets/characters/q35.png'
+  },
+  {
+    id: 'allstar-q36', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['세이렌과 인어', '갑옷 씨 삼인방', '파자마 파티즈'], answer: 2,
+    explanation: '파자마 파티즈는 초록·핑크·흰색·보라색 잠옷을 입고 노래와 춤을 선보이는 4인조로, 치이카와 일행과 무챠 페스 무대에 함께 섰어요.',
+    image: './assets/characters/q36.png'
+  },
+  {
+    id: 'allstar-q38', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 치이카와 캐릭터의 이름은 무엇인가요?',
+    options: ['세이렌', '아노코', '키메라'], answer: 1,
+    explanation: '아노코는 치이카와 세계관에서 매우 강한 힘을 지닌 거대한 괴물로, 토벌 대상 중에서도 특히 인상적인 캐릭터예요.',
+    image: './assets/characters/q38.png'
+  },
+  {
+    id: 'allstar-q39', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 브롤러의 이름은 무엇인가요?',
+    options: ['카제', '루미', '시리우스'], answer: 2,
+    explanation: '시리우스는 브롤스타즈의 100번째 브롤러로 등장했으며, 원본 브롤러의 특수 능력을 쓰는 그림자 소환수를 다루는 최고 등급 브롤러예요.',
+    image: './assets/characters/q39.png'
+  },
+  {
+    id: 'allstar-q40', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '그림 속 티니핑의 이름은 무엇인가요?',
+    options: ['달콤핑', '오로라핑', '앙대핑'], answer: 1,
+    explanation: '오로라핑은 5기(슈팅스타)의 레전드 티니핑으로, 하트 문양을 가진 이전 레전드 티니핑들과 달리 왕관 아래에 "별" 문양이 그려져 있어요.',
+    image: './assets/characters/q40.png'
+  },
+  {
+    id: 'hard-high-01', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '최초의 레전드 티니핑으로 불리는 "행운핑"이 처음 등장한 시즌은 몇 기인가요?',
+    options: ['1기 (캐치! 티니핑)', '3기 (알쏭달쏭 캐치! 티니핑)', '5기 (슈팅스타 캐치! 티니핑)'], answer: 1,
+    explanation: '행운핑은 3기(알쏭달쏭 캐치! 티니핑)에 등장한 첫 번째 레전드 티니핑이에요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-02', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '5기 레전드 티니핑 "오로라핑"의 왕관 아래에 그려진 특별한 문양은 무엇인가요?',
+    options: ['별 문양', '하트 문양', '클로버 문양'], answer: 0,
+    explanation: '기존 레전드 티니핑들의 하트 문양과 달리 5기 오로라핑은 별 문양을 가지고 있어요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-03', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '브롤스타즈의 기념비적인 "100번째 브롤러"로 등장한 그림자 소환수 마스터는?',
+    options: ['코델리우스', '그레이', '시리우스'], answer: 2,
+    explanation: '시리우스는 브롤스타즈 100번째 브롤러로, 그림자 소환수를 불러내어 싸워요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-04', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '버섯 브롤러 "코델리우스"가 특수 공격을 맞혔을 때 벌어지는 현상은?',
+    options: ['적 1명을 1대1 그림자 영역으로 끌고 감', '맵 전체에 독버섯 비를 내림', '모든 벽을 부수고 돌진함'], answer: 0,
+    explanation: '코델리우스는 적 한 명을 "그림자 영역"으로 데려가 다른 적의 방해 없이 1대1 대결을 벌여요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-05', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '마임 브롤러 "그레이"가 특수 공격으로 바닥에 설치하는 이동 수단은 무엇인가요?',
+    options: ['점프 패드', '순간 이동 포탈 2개', '얼음 레일'], answer: 1,
+    explanation: '그레이는 두 지점을 잇는 포탈을 열어 자신은 물론 팀원도 벽을 넘어 이동할 수 있게 해 줘요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-06', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '미스터 P가 특수 공격으로 설치한 본부 기지에서 계속 나와 적을 쫓는 유닛은?',
+    options: ['로봇 쥐', '미니 짐꾼', '황금 가방'], answer: 1,
+    explanation: '미스터 P의 포탑에서는 귀여운 로봇 "짐꾼"이 계속 소환되어 적의 총알을 빼거나 압박해요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-07', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '아이스크림 브롤러 "루"의 특수 공격 영역 위에 올라간 적은 어떤 방해를 받나요?',
+    options: ['빙판 위에서 미끄러져 방향 전환이 어려움', '공격이 3초 동안 완전히 봉인됨', '이동 속도가 2배 빨라짐'], answer: 0,
+    explanation: '루의 특수 공격은 바닥에 시럽 빙판을 깔아 적이 원하는 방향으로 움직이기 힘들게 만들어요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-08', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '치이카와에 등장해 "파자마 파티즈"라는 이름으로 노래와 춤을 춘 아이돌 팀은 몇 인조인가요?',
+    options: ['2인조', '3인조', '4인조'], answer: 2,
+    explanation: '초록·핑크·흰색·보라색 잠옷을 입은 4인조가 함께 "파자마 파티즈"를 결성해 공연했어요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-09', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '치이카와의 게 캐릭터 "카니"가 가게 표지판에 걸어 둔 한자 "古本"의 뜻은 무엇인가요?',
+    options: ['헌책(중고 서적)', '신선한 과일', '따뜻한 라멘'], answer: 0,
+    explanation: '카니는 숲속에서 헌책(古本)을 파는 헌책방 주인이라 "고본(후루혼)" 가게로도 불려요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-10', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '치이카와 속 "포셰트 갑옷 씨"가 직접 손으로 만들어 친구들에게 선물하는 것으로 유명한 물건은?',
+    options: ['잠옷과 작은 가방(포셰트)', '나무 칼과 투구', '별사탕과 케이크'], answer: 0,
+    explanation: '포셰트 갑옷 씨는 바느질 솜씨가 뛰어나 귀여운 잠옷이나 파우치·포셰트를 직접 만들어 주곤 해요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-11', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '마인크래프트에서 모서리 4칸을 비우고 최소 개수로 "네더 포탈"을 만들 때 필요한 흑요석은 몇 개인가요?',
+    options: ['8개', '10개', '14개'], answer: 1,
+    explanation: '안쪽 가로 2칸 × 세로 3칸 포탈의 위아래 각 2개, 양옆 각 3개씩 총 10개의 흑요석이면 충분해요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-12', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '도라에몽이 쥐에게 귀를 갉아먹히고 충격받기 전, 22세기 공장에서 처음 만들어졌을 때의 몸 색깔은?',
+    options: ['하얀색', '초록색', '노란색'], answer: 2,
+    explanation: '원래 도라에몽은 맑은 노란색 로봇이었는데, 눈물을 너무 많이 흘려 페인트가 벗겨지면서 지금의 파란색이 되었어요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-13', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '포켓몬스터 배틀 상성에서 "불꽃 타입" 공격을 받았을 때 2배 약점으로 큰 피해를 입는 타입은?',
+    options: ['풀 타입', '물 타입', '드래곤 타입'], answer: 0,
+    explanation: '불꽃 타입 공격은 풀·얼음·벌레·강철 타입에게 효과가 굉장해(2배 피해) 아주 유리해요.',
+    image: ''
+  },
+  {
+    id: 'hard-high-14', tier: '상', category: '상 난이도 · 마스터 정상',
+    prompt: '치이카와에서 하치와레가 토벌할 때 주로 사용하는 사스마타의 색깔은 무엇인가요?',
+    options: ['분홍색', '파란색', '연두색'], answer: 1,
+    explanation: '주인공 치이카와는 분홍색, 단짝 하치와레는 파란색 사스마타를 들고 몬스터와 맞서 싸워요.',
+    image: ''
+  }
+];
+
+export const HARD_QUESTION_BANK = [...HARD_LOW, ...HARD_MID, ...HARD_HIGH];
+
+function pickShuffled(items, count, rng) {
+  const arr = items.map(q => ({
+    id: q.id,
+    category: q.category,
+    prompt: q.prompt,
+    options: [...q.options],
+    answer: q.answer,
+    explanation: q.explanation,
+    image: q.image
+  }));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, count);
+}
+
+export function buildHardQuestions(rng = Math.random) {
+  return [
+    ...pickShuffled(HARD_LOW, 4, rng),
+    ...pickShuffled(HARD_MID, 7, rng),
+    ...pickShuffled(HARD_HIGH, 9, rng)
+  ];
+}
+
+const BUILT_IN_EASY_COURSE = {
     "schema": "tower-race-course/v1",
     "id": "allstar-easy-7",
     "title": "올스타 캐릭터 타워 · 이지 (7층)",
@@ -123,8 +578,9 @@ export const BUILT_IN_COURSES = [
         "image": "./assets/characters/q07.png"
       }
     ]
-  },
-  {
+  };
+
+const BUILT_IN_NORMAL_COURSE = {
     "schema": "tower-race-course/v1",
     "id": "allstar-normal-13",
     "title": "올스타 캐릭터 타워 · 노말 (13층)",
@@ -301,277 +757,33 @@ export const BUILT_IN_COURSES = [
         "image": "./assets/characters/q20.png"
       }
     ]
-  },
+  };
+
+export const BUILT_IN_COURSES = [
+  BUILT_IN_EASY_COURSE,
+  BUILT_IN_NORMAL_COURSE,
   {
-    "schema": "tower-race-course/v1",
-    "id": "allstar-hard-20",
-    "title": "올스타 캐릭터 타워 · 하드 (20층)",
-    "description": "마니아·희귀·최신 시즌 캐릭터 20문제로 정상에 도전해요.",
-    "checkpointEvery": 4,
-    "questions": [
-      {
-        "id": "allstar-q21",
-        "category": "5구역 · 안개 신전",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "나나핑",
-          "솔찌핑",
-          "꾸래핑"
-        ],
-        "answer": 2,
-        "explanation": "꾸래핑은 3기(알쏭달쏭) 열쇠 로열 티니핑 중 하나로, 늘 웃는 얼굴로 양보를 잘하고 평화를 좋아해요.",
-        "image": "./assets/characters/q21.png"
-      },
-      {
-        "id": "allstar-q22",
-        "category": "5구역 · 안개 신전",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "엘 프리모",
-          "로사",
-          "불"
-        ],
-        "answer": 1,
-        "explanation": "로사는 원거리 공격은 없지만 덤불(부쉬)을 잘 활용하고 특수 공격 보호막으로 근접전에서 버티는 힘이 강한 탱커예요.",
-        "image": "./assets/characters/q22.png"
-      },
-      {
-        "id": "allstar-q23",
-        "category": "5구역 · 안개 신전",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "시사",
-          "카니",
-          "하치와레"
-        ],
-        "answer": 0,
-        "explanation": "시사는 라멘 가게 '로우'에서 일하며 라멘 갑옷 씨를 스승님으로 따르고, 오키나와 음식과 문화에 밝은 캐릭터예요.",
-        "image": "./assets/characters/q23.png"
-      },
-      {
-        "id": "allstar-q24",
-        "category": "5구역 · 안개 신전",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "포실핑",
-          "말랑핑",
-          "샤샤핑"
-        ],
-        "answer": 2,
-        "explanation": "샤샤핑은 4기(새콤달콤) 디저트 로열 티니핑 중 하나로, 언제 어디서나 밝고 긍정적인 '긍정의 티니핑'이에요.",
-        "image": "./assets/characters/q24.png"
-      },
-      {
-        "id": "allstar-q25",
-        "category": "5구역 · 안개 신전",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "게일",
-          "루",
-          "앰버"
-        ],
-        "answer": 1,
-        "explanation": "루는 특수 공격으로 적들이 미끄러져 방향을 바꾸기 어렵게 만드는 빙판 지역을 까는 컨트롤러 브롤러예요.",
-        "image": "./assets/characters/q25.png"
-      },
-      {
-        "id": "allstar-q26",
-        "category": "6구역 · 별빛 고원",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "카니(헌책방)",
-          "시사",
-          "치이카와"
-        ],
-        "answer": 0,
-        "explanation": "카니(헌책방)는 '古本(헌책)' 표지판을 걸고 제초 검정 교재·만화책·레시피집 등을 팔며 모몽가와 자주 어울려요.",
-        "image": "./assets/characters/q26.png"
-      },
-      {
-        "id": "allstar-q27",
-        "category": "6구역 · 별빛 고원",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "솔찌핑",
-          "꾸래핑",
-          "나나핑"
-        ],
-        "answer": 2,
-        "explanation": "나나핑은 3기(알쏭달쏭) 로열 티니핑 중 하나로, 열정과 자신감이 넘치지만 체력이 부족해 가끔 허당 같은 모습을 보여요.",
-        "image": "./assets/characters/q27.png"
-      },
-      {
-        "id": "allstar-q28",
-        "category": "6구역 · 별빛 고원",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "페니",
-          "미스터 P",
-          "니타"
-        ],
-        "answer": 1,
-        "explanation": "미스터 P는 벽을 넘어 튕기는 여행 가방을 던지고, 특수 공격으로 '짐꾼'을 소환하는 포탑을 설치해요.",
-        "image": "./assets/characters/q28.png"
-      },
-      {
-        "id": "allstar-q29",
-        "category": "6구역 · 별빛 고원",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "포실핑",
-          "샤샤핑",
-          "말랑핑"
-        ],
-        "answer": 0,
-        "explanation": "포실핑은 4기(새콤달콤) 디저트 로열 티니핑 중 하나로, 다정하고 상냥한 성격을 지닌 '순수의 티니핑'이에요.",
-        "image": "./assets/characters/q29.png"
-      },
-      {
-        "id": "allstar-q30",
-        "category": "6구역 · 별빛 고원",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "릴리",
-          "오티스",
-          "코델리우스"
-        ],
-        "answer": 2,
-        "explanation": "코델리우스는 '안돼! 내 버섯들 손 대지 마!'라는 대사를 하며, 특수 공격으로 적 한 명을 1대1 그림자 영역으로 끌고 가요.",
-        "image": "./assets/characters/q30.png"
-      },
-      {
-        "id": "allstar-q31",
-        "category": "7구역 · 은하수 관문",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "라멘 갑옷 씨",
-          "포셰트 갑옷 씨",
-          "대장 갑옷 씨"
-        ],
-        "answer": 1,
-        "explanation": "포셰트 갑옷 씨는 치이카와 일행을 위해 잠옷이나 포셰트 같은 귀여운 소품을 직접 만들어 주며 친하게 지내요.",
-        "image": "./assets/characters/q31.png"
-      },
-      {
-        "id": "allstar-q32",
-        "category": "7구역 · 은하수 관문",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "빛나핑",
-          "초롱핑",
-          "빤짝핑"
-        ],
-        "answer": 0,
-        "explanation": "빛나핑은 5기(슈팅스타) 스타 로열 티니핑 중 하나로, 상냥하고 감성적인 성격을 지닌 '치유의 티니핑'이에요.",
-        "image": "./assets/characters/q32.png"
-      },
-      {
-        "id": "allstar-q33",
-        "category": "7구역 · 은하수 관문",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "맥스",
-          "바이런",
-          "그레이"
-        ],
-        "answer": 2,
-        "explanation": "그레이는 대사 없이 효과음만으로 소통하며, 특수 공격으로 포탈을 열어 팀원과 함께 벽을 뚫고 이동할 수 있어요.",
-        "image": "./assets/characters/q33.png"
-      },
-      {
-        "id": "allstar-q34",
-        "category": "7구역 · 은하수 관문",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "포셰트 갑옷 씨",
-          "라멘 갑옷 씨",
-          "노동 갑옷 씨"
-        ],
-        "answer": 1,
-        "explanation": "라멘 갑옷 씨는 라멘 가게 '로우'를 운영하며, 시사가 존경해 같은 색 갑옷을 사서 입을 정도로 따르는 갑옷 아저씨예요.",
-        "image": "./assets/characters/q34.png"
-      },
-      {
-        "id": "allstar-q35",
-        "category": "7구역 · 은하수 관문",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "행운핑",
-          "새콤핑",
-          "오로라핑"
-        ],
-        "answer": 0,
-        "explanation": "행운핑은 3기(알쏭달쏭)에 등장하며, 로열 티니핑보다 더 강력한 마법의 힘을 지닌 최초의 레전드 티니핑이에요.",
-        "image": "./assets/characters/q35.png"
-      },
-      {
-        "id": "allstar-q36",
-        "category": "8구역 · 우주 정상",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "세이렌과 인어",
-          "갑옷 씨 삼인방",
-          "파자마 파티즈"
-        ],
-        "answer": 2,
-        "explanation": "파자마 파티즈는 초록·핑크·흰색·보라색 잠옷을 입고 노래와 춤을 선보이는 4인조로, 치이카와 일행과 무챠 페스 무대에 함께 섰어요.",
-        "image": "./assets/characters/q36.png"
-      },
-      {
-        "id": "allstar-q37",
-        "category": "8구역 · 우주 정상",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "빛나핑",
-          "빤짝핑",
-          "초롱핑"
-        ],
-        "answer": 1,
-        "explanation": "빤짝핑은 5기(슈팅스타) 로열 티니핑 중 해맑고 엉뚱한 '밝음의 티니핑'으로, 마법의 솜인형에서 초승달 2개를 소환해요.",
-        "image": "./assets/characters/q37.png"
-      },
-      {
-        "id": "allstar-q38",
-        "category": "8구역 · 우주 정상",
-        "prompt": "그림 속 치이카와 캐릭터의 이름은 무엇인가요?",
-        "options": [
-          "세이렌",
-          "아노코",
-          "키메라"
-        ],
-        "answer": 1,
-        "explanation": "아노코는 치이카와 세계관에서 매우 강한 힘을 지닌 거대한 괴물로, 토벌 대상 중에서도 특히 인상적인 캐릭터예요.",
-        "image": "./assets/characters/q38.png"
-      },
-      {
-        "id": "allstar-q39",
-        "category": "8구역 · 우주 정상",
-        "prompt": "그림 속 브롤러의 이름은 무엇인가요?",
-        "options": [
-          "카제",
-          "루미",
-          "시리우스"
-        ],
-        "answer": 2,
-        "explanation": "시리우스는 브롤스타즈의 100번째 브롤러로 등장했으며, 원본 브롤러의 특수 능력을 쓰는 그림자 소환수를 다루는 최고 등급 브롤러예요.",
-        "image": "./assets/characters/q39.png"
-      },
-      {
-        "id": "allstar-q40",
-        "category": "8구역 · 우주 정상",
-        "prompt": "그림 속 티니핑의 이름은 무엇인가요?",
-        "options": [
-          "달콤핑",
-          "오로라핑",
-          "앙대핑"
-        ],
-        "answer": 1,
-        "explanation": "오로라핑은 5기(슈팅스타)의 레전드 티니핑으로, 하트 문양을 가진 이전 레전드 티니핑들과 달리 왕관 아래에 '별' 문양이 그려져 있어요.",
-        "image": "./assets/characters/q40.png"
-      }
-    ]
+    schema: SCHEMA,
+    id: 'allstar-hard-20',
+    title: '올스타 캐릭터 타워 · 하드 (20층)',
+    description: '상·중·하 60문제 은행에서 매번 20문제가 랜덤 출제돼요.',
+    checkpointEvery: 4,
+    questions: [
+      ...HARD_LOW.slice(0, 4),
+      ...HARD_MID.slice(0, 7),
+      ...HARD_HIGH.slice(0, 9)
+    ].map(({id, category, prompt, options, answer, explanation, image}) => ({
+      id, category, prompt, options: [...options], answer, explanation, image
+    }))
   }
 ];
+
+export function prepareCourseForRun(course, rng = Math.random) {
+  if (course?.id === DIFFICULTY_META.hard.id) {
+    return cleanCourse({...course, questions: buildHardQuestions(rng)});
+  }
+  return cleanCourse(course);
+}
 
 export const BGM_TRACKS = {
   easy: './assets/audio/bgm-easy.mp3',
@@ -662,7 +874,10 @@ export function cleanCourse(c) {
     questions: c.questions.map(q => ({id: typeof q.id === 'string' ? q.id.slice(0, 100) : uid(), category: (q.category || '').trim(), prompt: q.prompt.trim(), options: q.options.map(s => s.trim()), answer: q.answer, explanation: (q.explanation || '').trim(), image: imageURL(q.image)})) };
 }
 export function courseKey(c, mode, ruleset = 'ability-tower-v8') {
-  const content = JSON.stringify([c.title, c.questions.map(q => [q.prompt, q.options, q.answer]), c.checkpointEvery, mode, ruleset]);
+  const payload = c?.id === DIFFICULTY_META.hard.id && ruleset === 'ability-tower-v8'
+    ? ['hard-bank-v1', c.id, c.title, c.checkpointEvery, mode, ruleset]
+    : [c.title, c.questions.map(q => [q.prompt, q.options, q.answer]), c.checkpointEvery, mode, ruleset];
+  const content = JSON.stringify(payload);
   let hash = 2166136261;
   for (let i=0; i<content.length; i++) hash = Math.imul(hash ^ content.charCodeAt(i), 16777619);
   return `tower-record-${(hash >>> 0).toString(36)}`;
