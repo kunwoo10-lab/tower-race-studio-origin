@@ -1,0 +1,11 @@
+{
+  "name": "tower-race-studio",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/preview.mjs",
+    "start": "node tools/preview.mjs",
+    "test": "node --test"
+  }
+}
